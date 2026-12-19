@@ -19,10 +19,19 @@
         <fileset dir="${resolved.tomcat.home}/lib" includes="servlet-api.jar,jsp-api.jar,el-api.jar" erroronmissingdir="false"/>
     </path>
 
+    <path id="test.classpath">
+        <path refid="compile.classpath"/>
+        <pathelement location="${classes.dir}"/>
+        <pathelement location="${test.classes.dir}"/>
+        <fileset dir="${lib.test.dir}" includes="**/*.jar" erroronmissingdir="false"/>
+    </path>
+
     <target name="init" description="Create build output directories">
         <mkdir dir="${lib.dir}"/>
         <mkdir dir="${lib.compile.dir}"/>
+        <mkdir dir="${lib.test.dir}"/>
         <mkdir dir="${classes.dir}"/>
+        <mkdir dir="${test.classes.dir}"/>
         <mkdir dir="${dist.dir}"/>
     </target>
 
@@ -37,6 +46,8 @@
              dest="${lib.dir}/jakarta.servlet.jsp.jstl-3.0.1.jar" skipexisting="true" usetimestamp="true"/>
         <get src="https://repo1.maven.org/maven2/jakarta/servlet/jakarta.servlet-api/6.0.0/jakarta.servlet-api-6.0.0.jar"
              dest="${lib.compile.dir}/jakarta.servlet-api-6.0.0.jar" skipexisting="true" usetimestamp="true"/>
+        <get src="https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/junit-platform-console-standalone-1.11.4.jar"
+             dest="${lib.test.dir}/junit-platform-console-standalone-1.11.4.jar" skipexisting="true" usetimestamp="true"/>
     </target>
 
     <target name="compile" depends="init" description="Compile Java source files targeting Java 17+">
@@ -68,6 +79,44 @@
         <delete dir="${resolved.tomcat.home}/webapps/${app.name}" failonerror="false"/>
         <copy file="${dist.dir}/${app.name}.war" tofile="${resolved.tomcat.home}/webapps/${app.name}.war" overwrite="true"/>
         <echo message="Deployed to ${resolved.tomcat.home}/webapps/${app.name}.war"/>
+    </target>
+
+    <target name="compile-tests" depends="compile" description="Compile JUnit 5 unit, E2E, security, and load test sources">
+        <javac srcdir="${test.src.dir}"
+               destdir="${test.classes.dir}"
+               release="${java.release}"
+               encoding="UTF-8"
+               includeantruntime="false"
+               debug="true">
+            <classpath refid="test.classpath"/>
+        </javac>
+    </target>
+
+    <target name="test" depends="compile-tests" description="Run JUnit 5 Unit &amp; Security Tests">
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true" failonerror="true">
+            <classpath refid="test.classpath"/>
+            <arg value="execute"/>
+            <arg value="--scan-classpath"/>
+            <arg value="--exclude-classname=.*E2ETest"/>
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+    <target name="test-e2e" depends="compile-tests" description="Run HTTP E2E, Security &amp; Regression Tests against test.baseUrl">
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true" failonerror="true">
+            <classpath refid="test.classpath"/>
+            <sysproperty key="test.baseUrl" value="${test.baseUrl}"/>
+            <arg value="execute"/>
+            <arg value="--select-class=com.samarpit.sabha.e2e.LiveAppE2ETest"/>
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+    <target name="test-load" depends="compile-tests" description="Run Concurrent Load &amp; Spike Performance Benchmark against test.baseUrl">
+        <java classname="com.samarpit.sabha.perf.LoadTestRunner" fork="true" failonerror="true">
+            <classpath refid="test.classpath"/>
+            <sysproperty key="test.baseUrl" value="${test.baseUrl}"/>
+        </java>
     </target>
 
     <target name="clean" description="Remove build and dist artifacts">

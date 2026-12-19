@@ -3,6 +3,7 @@ build/
 dist/
 lib/*.jar
 lib-compile/
+lib-test/
 
 # Local DB credentials override
 webapp/WEB-INF/db.local.properties
