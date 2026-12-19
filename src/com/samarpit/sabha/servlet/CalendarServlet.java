@@ -27,13 +27,15 @@ public class CalendarServlet extends BaseServlet {
         }
         Long sabhaId = parseLongOrNull(req.getParameter("sabhaId"));
         if (sabhaId == null) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Missing sabhaId");
+            setFlash(req, "Sabha not found for calendar download.", "error");
+            resp.sendRedirect(req.getContextPath() + "/sabhas");
             return;
         }
         try {
             Sabha s = sabhaDAO.findById(sabhaId);
             if (s == null) {
-                resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Sabha not found");
+                setFlash(req, "Sabha not found for calendar download.", "error");
+                resp.sendRedirect(req.getContextPath() + "/sabhas");
                 return;
             }
             String ics = GoogleCalendarService.buildIcsContent(s);

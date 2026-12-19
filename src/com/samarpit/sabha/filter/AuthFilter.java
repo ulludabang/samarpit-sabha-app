@@ -42,6 +42,7 @@ public class AuthFilter implements Filter {
         req.setAttribute("csrfToken", CsrfUtil.getOrCreateToken(session));
         req.setAttribute("masterAdminEmail", DatabaseConfig.getMasterAdminEmail());
         req.setAttribute("googleOAuthEnabled", DatabaseConfig.isGoogleOAuthConfigured());
+        req.setAttribute("currentRoute", path);
 
         // Pop flash toast message on GET requests
         if ("GET".equalsIgnoreCase(req.getMethod())) {

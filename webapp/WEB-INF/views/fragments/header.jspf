@@ -85,7 +85,7 @@
     <form method="post" action="${pageContext.request.contextPath}/admin">
       <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
       <input type="hidden" name="action" value="request-admin">
-      <input type="hidden" name="returnTo" value="<c:out value='${pageContext.request.servletPath}'/>">
+      <input type="hidden" name="returnTo" value="<c:out value='${empty currentRoute ? \"/sabhas\" : currentRoute}'/>">
       <span class="chip" style="margin-bottom:10px;">🛡️ Role Upgrade</span>
       <h1 id="req-admin-title" class="dialog-title">Request Administrator Access</h1>
       <p class="meta" style="margin: 6px 0 16px; line-height: 1.55;">

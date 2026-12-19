@@ -10,9 +10,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.Set;
 
 @WebServlet("/admin")
 public class AdminServlet extends BaseServlet {
+    private static final Set<String> ALLOWED_RETURN_PATHS =
+            Set.of("/sabhas", "/attendance", "/bhulku", "/logs", "/admin");
     private final UserDAO userDAO = new UserDAO();
     private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
@@ -38,8 +41,8 @@ public class AdminServlet extends BaseServlet {
             throws ServletException, IOException {
         String action = req.getParameter("action");
         String returnTo = req.getParameter("returnTo");
-        String safeReturn = (returnTo != null && returnTo.startsWith("/") && !returnTo.startsWith("//"))
-                ? returnTo : "/sabhas";
+        String safeReturn = (returnTo != null && ALLOWED_RETURN_PATHS.contains(returnTo.trim()))
+                ? returnTo.trim() : "/sabhas";
 
         if ("request-admin".equals(action)) {
             if (!verifyCsrf(req, resp, safeReturn)) {

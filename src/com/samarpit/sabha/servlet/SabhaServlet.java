@@ -76,7 +76,9 @@ public class SabhaServlet extends BaseServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         String returnPage = req.getParameter("page");
-        String redirect = "/sabhas" + (returnPage != null && !returnPage.isBlank() ? "?page=" + returnPage : "");
+        String safePage = ("past".equals(returnPage) || "up".equals(returnPage) || "cur".equals(returnPage))
+                ? returnPage : "cur";
+        String redirect = "/sabhas?page=" + safePage;
 
         if (!verifyCsrf(req, resp, redirect)) {
             return;
