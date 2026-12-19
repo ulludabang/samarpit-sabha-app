@@ -6,12 +6,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ec7a0c">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0d14">
   <title>Sabha Schedule — SAMARPIT IRANIWADI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Hind:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
   <link rel="icon" href="${pageContext.request.contextPath}/assets/img/icon-192.png">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
 </head>
@@ -22,187 +22,238 @@
     <main>
       <%@ include file="/WEB-INF/views/fragments/role_banner.jspf" %>
 
-      <div class="row" style="margin-top: 14px;">
-        <h2 style="margin: 0;">Sabha Schedule</h2>
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Sabha Schedule</h1>
+          <p class="page-sub">Plan weekly sabhas, assign vaktas, and track live attendance</p>
+        </div>
         <c:if test="${currentUser.admin}">
           <button type="button" class="btn" data-act="addS" data-today="<c:out value='${todayIso}'/>">+ Add Sabha</button>
         </c:if>
       </div>
 
+      <!-- Bento KPI Strip -->
+      <section class="bento-kpis" aria-label="Overview metrics">
+        <div class="kpi-tile accent">
+          <span class="kpi-label">Current Sabha</span>
+          <span class="kpi-value">${currentSabha != null ? 1 : 0}</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Upcoming</span>
+          <span class="kpi-value">${fn:length(upcomingSabhas)}</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Past Sabhas</span>
+          <span class="kpi-value">${fn:length(pastSabhas)}</span>
+        </div>
+        <div class="kpi-tile light">
+          <span class="kpi-label">Registered Bhulku</span>
+          <span class="kpi-value">${totalChildren}</span>
+        </div>
+      </section>
+
       <div class="pages" role="navigation" aria-label="Sabha pages">
-        <a href="${pageContext.request.contextPath}/sabhas?page=past" <c:if test="${sabhaPage == 'past'}">aria-current="true"</c:if>>
-          Past (${fn:length(pastSabhas)})
+        <a href="${pageContext.request.contextPath}/sabhas?page=cur" <c:if test="${sabhaPage == 'cur'}">aria-current="true"</c:if>>
+          Current (${currentSabha != null ? 1 : 0})
         </a>
         <a href="${pageContext.request.contextPath}/sabhas?page=up" <c:if test="${sabhaPage == 'up'}">aria-current="true"</c:if>>
           Upcoming (${fn:length(upcomingSabhas)})
         </a>
-        <a href="${pageContext.request.contextPath}/sabhas?page=cur" <c:if test="${sabhaPage == 'cur'}">aria-current="true"</c:if>>
-          Current (${currentSabha != null ? 1 : 0})
+        <a href="${pageContext.request.contextPath}/sabhas?page=past" <c:if test="${sabhaPage == 'past'}">aria-current="true"</c:if>>
+          Past (${fn:length(pastSabhas)})
         </a>
       </div>
 
       <c:choose>
         <%-- PAST SABHAS --%>
         <c:when test="${sabhaPage == 'past'}">
-          <h2>Past Sabhas</h2>
           <c:choose>
             <c:when test="${empty pastSabhas}">
               <div class="card empty">
-                <h3>No past sabha</h3>
+                <h3>No past sabhas yet</h3>
                 <p class="meta">Sabhas that have ended or are dated before today appear here.</p>
               </div>
             </c:when>
             <c:otherwise>
-              <c:forEach var="s" items="${pastSabhas}">
-                <article class="card">
-                  <div class="row">
-                    <span class="date"><c:out value="${s.formattedDate}"/></span>
-                    <c:if test="${s.ended}"><span class="chip ended">Ended</span></c:if>
-                  </div>
-                  <div class="topic"><c:out value="${s.topic}"/></div>
-                  <div class="meta">Vakta: <strong><c:out value="${empty s.host ? 'Not assigned' : s.host}"/></strong></div>
-                  <c:choose>
-                    <c:when test="${not empty s.recap}">
-                      <p class="recap"><c:out value="${s.recap}"/></p>
-                    </c:when>
-                    <c:otherwise>
-                      <p class="meta">No recap recorded.</p>
-                    </c:otherwise>
-                  </c:choose>
-                  <div class="row" style="margin-top:10px; gap:6px; flex-wrap:wrap;">
-                    <span class="meta">
-                      <c:choose>
-                        <c:when test="${s.markedCount > 0}">
-                          <strong>${s.presentCount}</strong> of ${totalChildren} present
-                        </c:when>
-                        <c:otherwise>Attendance not marked</c:otherwise>
-                      </c:choose>
-                    </span>
-                    <span style="display:flex; gap:6px;">
-                      <a class="btn ghost sm" href="${pageContext.request.contextPath}/attendance?sabhaId=${s.id}">Attendance</a>
-                      <c:if test="${currentUser.admin}">
-                        <form method="post" action="${pageContext.request.contextPath}/sabhas" class="inline-form"
-                              data-confirm="Are you sure you want to permanently delete this past sabha? Attendance records for this sabha will also be removed.">
-                          <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-                          <input type="hidden" name="action" value="delete">
-                          <input type="hidden" name="page" value="past">
-                          <input type="hidden" name="id" value="${s.id}">
-                          <button type="submit" class="btn ghost sm danger">Delete</button>
-                        </form>
-                      </c:if>
-                    </span>
-                  </div>
-                </article>
-              </c:forEach>
+              <div class="bento-grid-2">
+                <c:forEach var="s" items="${pastSabhas}">
+                  <c:set var="pct" value="${totalChildren > 0 ? (s.presentCount * 100) / totalChildren : 0}"/>
+                  <article class="card">
+                    <div class="row">
+                      <span class="date">📅 <c:out value="${s.formattedDate}"/></span>
+                      <span class="chip ended">${s.ended ? 'Ended' : 'Past'}</span>
+                    </div>
+                    <div class="topic"><c:out value="${s.topic}"/></div>
+                    <div class="meta">Vakta: <strong style="color:var(--ink);"><c:out value="${empty s.host ? 'Not assigned' : s.host}"/></strong></div>
+                    <c:choose>
+                      <c:when test="${not empty s.recap}">
+                        <p class="recap"><c:out value="${s.recap}"/></p>
+                      </c:when>
+                      <c:otherwise>
+                        <p class="meta" style="margin:10px 0;">No recap recorded.</p>
+                      </c:otherwise>
+                    </c:choose>
+
+                    <div style="margin-top:auto; padding-top:10px;">
+                      <div class="progress-track">
+                        <div class="progress-fill" style="width:${s.markedCount > 0 ? pct : 0}%;"></div>
+                      </div>
+                      <div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap;">
+                        <span class="meta">
+                          <c:choose>
+                            <c:when test="${s.markedCount > 0}">
+                              <strong style="color:var(--ink);">${s.presentCount}</strong> / ${totalChildren} present
+                            </c:when>
+                            <c:otherwise>Attendance not marked</c:otherwise>
+                          </c:choose>
+                        </span>
+                        <span style="display:flex; gap:6px;">
+                          <a class="btn ghost sm" href="${pageContext.request.contextPath}/attendance?sabhaId=${s.id}">Attendance</a>
+                          <c:if test="${currentUser.admin}">
+                            <form method="post" action="${pageContext.request.contextPath}/sabhas" class="inline-form"
+                                  data-confirm="Are you sure you want to permanently delete this past sabha? Attendance records for this sabha will also be removed.">
+                              <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+                              <input type="hidden" name="action" value="delete">
+                              <input type="hidden" name="page" value="past">
+                              <input type="hidden" name="id" value="${s.id}">
+                              <button type="submit" class="btn danger sm">Delete</button>
+                            </form>
+                          </c:if>
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                </c:forEach>
+              </div>
             </c:otherwise>
           </c:choose>
         </c:when>
 
         <%-- UPCOMING SABHAS --%>
         <c:when test="${sabhaPage == 'up'}">
-          <h2>Upcoming Sabhas</h2>
           <c:choose>
             <c:when test="${empty upcomingSabhas}">
               <div class="card empty">
                 <h3>Nothing upcoming</h3>
-                <p class="meta">Add the next sabha with its date, topic and vakta.</p>
+                <p class="meta">Add the next sabha with its date, topic, and vakta.</p>
               </div>
             </c:when>
             <c:otherwise>
-              <c:forEach var="s" items="${upcomingSabhas}">
-                <article class="card">
-                  <div class="row">
-                    <span class="date"><c:out value="${s.formattedDate}"/></span>
-                  </div>
-                  <div class="topic"><c:out value="${s.topic}"/></div>
-                  <div class="meta">Vakta: <strong><c:out value="${empty s.host ? 'Not assigned' : s.host}"/></strong></div>
-                  <c:if test="${not empty s.recap}">
-                    <p class="recap"><c:out value="${s.recap}"/></p>
-                  </c:if>
-                  <div class="row" style="margin-top:10px; gap:6px; flex-wrap:wrap;">
-                    <span class="meta">
-                      <c:choose>
-                        <c:when test="${s.markedCount > 0}">
-                          <strong>${s.presentCount}</strong> of ${totalChildren} present
-                        </c:when>
-                        <c:otherwise>Attendance not marked</c:otherwise>
-                      </c:choose>
-                    </span>
-                    <span style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <a class="btn ghost sm" href="${pageContext.request.contextPath}/attendance?sabhaId=${s.id}">Attendance</a>
-                      <c:if test="${currentUser.admin}">
-                        <button type="button" class="btn ghost sm" data-act="editS"
-                                data-id="${s.id}"
-                                data-date="<c:out value='${s.dateIso}'/>"
-                                data-topic="<c:out value='${s.topic}'/>"
-                                data-host="<c:out value='${s.host}'/>"
-                                data-recap="<c:out value='${s.recap}'/>">Edit</button>
-                        <form method="post" action="${pageContext.request.contextPath}/sabhas" class="inline-form"
-                              data-confirm="End this sabha and move it to Past Sabhas? It cannot be edited afterwards.">
-                          <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-                          <input type="hidden" name="action" value="end">
-                          <input type="hidden" name="id" value="${s.id}">
-                          <button type="submit" class="btn ghost sm" style="color:#d97706;border-color:#fde68a;">End Sabha</button>
-                        </form>
-                      </c:if>
-                    </span>
-                  </div>
-                </article>
-              </c:forEach>
+              <div class="bento-grid-2">
+                <c:forEach var="s" items="${upcomingSabhas}">
+                  <article class="card">
+                    <div class="row">
+                      <span class="date">📅 <c:out value="${s.formattedDate}"/></span>
+                      <span class="chip">Upcoming</span>
+                    </div>
+                    <div class="topic"><c:out value="${s.topic}"/></div>
+                    <div class="meta">Vakta: <strong style="color:var(--ink);"><c:out value="${empty s.host ? 'Not assigned' : s.host}"/></strong></div>
+                    <c:if test="${not empty s.recap}">
+                      <p class="recap"><c:out value="${s.recap}"/></p>
+                    </c:if>
+                    <div class="row" style="margin-top:auto; padding-top:14px; gap:6px; flex-wrap:wrap;">
+                      <span class="meta">
+                        <c:choose>
+                          <c:when test="${s.markedCount > 0}">
+                            <strong style="color:var(--ink);">${s.presentCount}</strong> / ${totalChildren} present
+                          </c:when>
+                          <c:otherwise>Attendance not marked</c:otherwise>
+                        </c:choose>
+                      </span>
+                      <span style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <a class="btn ghost sm" href="${pageContext.request.contextPath}/attendance?sabhaId=${s.id}">Attendance</a>
+                        <c:if test="${currentUser.admin}">
+                          <button type="button" class="btn ghost sm" data-act="editS"
+                                  data-id="${s.id}"
+                                  data-date="<c:out value='${s.dateIso}'/>"
+                                  data-topic="<c:out value='${s.topic}'/>"
+                                  data-host="<c:out value='${s.host}'/>"
+                                  data-recap="<c:out value='${s.recap}'/>">Edit</button>
+                          <form method="post" action="${pageContext.request.contextPath}/sabhas" class="inline-form"
+                                data-confirm="End this sabha and move it to Past Sabhas? It cannot be edited afterwards.">
+                            <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+                            <input type="hidden" name="action" value="end">
+                            <input type="hidden" name="id" value="${s.id}">
+                            <button type="submit" class="btn warn sm">End Sabha</button>
+                          </form>
+                        </c:if>
+                      </span>
+                    </div>
+                  </article>
+                </c:forEach>
+              </div>
             </c:otherwise>
           </c:choose>
         </c:when>
 
-        <%-- CURRENT SABHA --%>
+        <%-- CURRENT SABHA (Featured Orange Bento Showcase Frame) --%>
         <c:otherwise>
-          <h2>Current Sabha</h2>
           <c:choose>
             <c:when test="${empty currentSabha}">
               <div class="card empty">
-                <h3>No current sabha</h3>
-                <p class="meta">Add a sabha dated today or later, or check past sabhas.</p>
+                <h3>No current sabha scheduled</h3>
+                <p class="meta">Add a sabha dated today or later, or browse past sabhas.</p>
+                <c:if test="${currentUser.admin}">
+                  <button type="button" class="btn" style="margin-top:16px;" data-act="addS" data-today="<c:out value='${todayIso}'/>">+ Schedule Sabha</button>
+                </c:if>
               </div>
             </c:when>
             <c:otherwise>
-              <article class="card cur">
-                <div class="row">
-                  <span class="date"><c:out value="${currentSabha.formattedDate}"/></span>
-                  <span class="chip">${currentSabha.today ? 'Today' : 'Next'}</span>
+              <c:set var="curPct" value="${totalChildren > 0 ? (currentSabha.presentCount * 100) / totalChildren : 0}"/>
+              <section class="orange-frame" aria-label="Featured Current Sabha">
+                <div class="orange-frame-header">
+                  <span>✨ Featured Current Sabha</span>
+                  <span class="chip solid">${currentSabha.today ? 'Happening Today' : 'Up Next'}</span>
                 </div>
-                <div class="topic"><c:out value="${currentSabha.topic}"/></div>
-                <div class="meta">Vakta: <strong><c:out value="${empty currentSabha.host ? 'Not assigned' : currentSabha.host}"/></strong></div>
-                <c:if test="${not empty currentSabha.recap}">
-                  <p class="recap"><c:out value="${currentSabha.recap}"/></p>
-                </c:if>
-                <div class="row" style="margin-top:10px; gap:6px; flex-wrap:wrap;">
-                  <span class="meta">
-                    <c:choose>
-                      <c:when test="${currentSabha.markedCount > 0}">
-                        <strong>${currentSabha.presentCount}</strong> of ${totalChildren} present
-                      </c:when>
-                      <c:otherwise>Attendance not marked</c:otherwise>
-                    </c:choose>
-                  </span>
-                  <span style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <a class="btn ghost sm" href="${pageContext.request.contextPath}/attendance?sabhaId=${currentSabha.id}">Attendance</a>
+                <div class="orange-frame-inner">
+                  <div class="row" style="flex-wrap:wrap;">
+                    <span class="date">📅 <c:out value="${currentSabha.formattedDate}"/></span>
+                    <span class="chip">Vakta: <c:out value="${empty currentSabha.host ? 'Not assigned' : currentSabha.host}"/></span>
+                  </div>
+                  <h2 class="topic" style="font-size:28px; margin-top:12px;"><c:out value="${currentSabha.topic}"/></h2>
+                  <c:if test="${not empty currentSabha.recap}">
+                    <p class="recap"><c:out value="${currentSabha.recap}"/></p>
+                  </c:if>
+
+                  <div style="margin-top:16px;">
+                    <div class="row">
+                      <span class="meta">
+                        <c:choose>
+                          <c:when test="${currentSabha.markedCount > 0}">
+                            Attendance: <strong style="color:var(--ink);">${currentSabha.presentCount}</strong> of ${totalChildren} bhulku present
+                          </c:when>
+                          <c:otherwise>Attendance not marked yet</c:otherwise>
+                        </c:choose>
+                      </span>
+                      <c:if test="${currentSabha.markedCount > 0 and totalChildren > 0}">
+                        <span class="meta" style="font-weight:700; color:#ff9c47;">${curPct}%</span>
+                      </c:if>
+                    </div>
+                    <div class="progress-track">
+                      <div class="progress-fill" style="width:${currentSabha.markedCount > 0 ? curPct : 0}%;"></div>
+                    </div>
+                  </div>
+
+                  <div class="row" style="margin-top:18px; gap:8px; flex-wrap:wrap; justify-content:flex-start;">
+                    <a class="btn" href="${pageContext.request.contextPath}/attendance?sabhaId=${currentSabha.id}">✅ Mark Attendance</a>
                     <c:if test="${currentUser.admin}">
-                      <button type="button" class="btn ghost sm" data-act="editS"
+                      <button type="button" class="btn ghost" data-act="editS"
                               data-id="${currentSabha.id}"
                               data-date="<c:out value='${currentSabha.dateIso}'/>"
                               data-topic="<c:out value='${currentSabha.topic}'/>"
                               data-host="<c:out value='${currentSabha.host}'/>"
-                              data-recap="<c:out value='${currentSabha.recap}'/>">Edit</button>
+                              data-recap="<c:out value='${currentSabha.recap}'/>">Edit Details</button>
                       <form method="post" action="${pageContext.request.contextPath}/sabhas" class="inline-form"
                             data-confirm="End this sabha and move it to Past Sabhas? It cannot be edited afterwards.">
                         <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
                         <input type="hidden" name="action" value="end">
                         <input type="hidden" name="id" value="${currentSabha.id}">
-                        <button type="submit" class="btn ghost sm" style="color:#d97706;border-color:#fde68a;">End Sabha</button>
+                        <button type="submit" class="btn warn">End Sabha</button>
                       </form>
                     </c:if>
-                  </span>
+                  </div>
                 </div>
-              </article>
+              </section>
             </c:otherwise>
           </c:choose>
         </c:otherwise>
@@ -238,11 +289,11 @@
 
         <div class="row" style="margin-top: 22px;">
           <span id="sabha-delete-wrap" style="display:none;">
-            <button type="submit" form="sabha-delete-form" class="btn ghost danger" data-confirm-tap>Delete</button>
+            <button type="submit" form="sabha-delete-form" class="btn danger sm" data-confirm-tap>Delete</button>
           </span>
           <span style="display:flex; gap:8px; margin-left:auto;">
             <button type="button" class="btn ghost" data-close-dialog>Cancel</button>
-            <button type="submit" class="btn">Save</button>
+            <button type="submit" class="btn">Save Sabha</button>
           </span>
         </div>
       </form>

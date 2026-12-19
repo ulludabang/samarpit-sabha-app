@@ -8,13 +8,34 @@
   </c:if>
 </div>
 
-<header class="hero">
-  <div class="hero-top">
-    <div>
-      <h1>SAMARPIT IRANIWADI</h1>
-      <p class="sub">Bhulku records, attendance and sabha schedule</p>
-    </div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="${pageContext.request.contextPath}/sabhas" class="brand">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">
+        <span class="brand-name">SAMARPIT IRANIWADI</span>
+        <span class="brand-sub">
+          <c:choose>
+            <c:when test="${not empty currentUser}">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span>MySQL Connected</span>
+            </c:when>
+            <c:otherwise>
+              <span>Sabha &amp; Bhulku Register</span>
+            </c:otherwise>
+          </c:choose>
+        </span>
+      </span>
+    </a>
+
     <c:if test="${not empty currentUser}">
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="${pageContext.request.contextPath}/sabhas" <c:if test="${activeTab == 'sabha'}">aria-current="page"</c:if>>Sabha</a>
+        <a href="${pageContext.request.contextPath}/attendance" <c:if test="${activeTab == 'att'}">aria-current="page"</c:if>>Attendance</a>
+        <a href="${pageContext.request.contextPath}/bhulku" <c:if test="${activeTab == 'kids'}">aria-current="page"</c:if>>Bhulku</a>
+        <a href="${pageContext.request.contextPath}/logs" <c:if test="${activeTab == 'logs'}">aria-current="page"</c:if>>Logs</a>
+      </nav>
+
       <div class="auth-header">
         <div class="user-badge" title="<c:out value='${currentUser.email}'/>">
           <c:choose>
@@ -33,15 +54,17 @@
 
         <c:choose>
           <c:when test="${currentUser.admin}">
-            <a href="${pageContext.request.contextPath}/admin" class="btn ghost sm" title="Admin &amp; Allowance Requests">
+            <a href="${pageContext.request.contextPath}/admin"
+               class="btn sm ${activeTab == 'admin' ? '' : 'ghost'}"
+               title="Admin &amp; Allowance Requests">
               🛡️ Admin
               <c:if test="${pendingCount > 0}">
-                <span class="chip" style="padding:1px 6px;font-size:11px;margin-left:2px;">${pendingCount}</span>
+                <span class="chip solid" style="padding:1px 7px; font-size:11px;">${pendingCount}</span>
               </c:if>
             </a>
           </c:when>
           <c:when test="${currentUser.pending}">
-            <button type="button" class="btn ghost sm" data-open-dialog="req-admin-dialog" title="Request pending approval">⏳ Pending</button>
+            <button type="button" class="btn warn sm" data-open-dialog="req-admin-dialog" title="Request pending approval">⏳ Pending</button>
           </c:when>
           <c:otherwise>
             <button type="button" class="btn ghost sm" data-open-dialog="req-admin-dialog" title="Request administrator permissions">Request Admin</button>
@@ -55,11 +78,6 @@
       </div>
     </c:if>
   </div>
-  <c:if test="${not empty currentUser}">
-    <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between;">
-      <span class="chip-status" title="Connected to MySQL 8.0 via JDBC on Apache Tomcat 10.1">● MySQL Connected</span>
-    </div>
-  </c:if>
 </header>
 
 <c:if test="${not empty currentUser and not currentUser.admin}">
@@ -68,9 +86,9 @@
       <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
       <input type="hidden" name="action" value="request-admin">
       <input type="hidden" name="returnTo" value="<c:out value='${pageContext.request.servletPath}'/>">
-      <div style="font-size: 36px; margin-bottom: 6px;">🛡️</div>
+      <span class="chip" style="margin-bottom:10px;">🛡️ Role Upgrade</span>
       <h1 id="req-admin-title" class="dialog-title">Request Administrator Access</h1>
-      <p class="meta" style="margin-bottom: 14px; line-height: 1.5;">
+      <p class="meta" style="margin: 6px 0 16px; line-height: 1.55;">
         <c:choose>
           <c:when test="${currentUser.pending}">
             You already have an active request awaiting admin approval. You can update your note below.
@@ -80,19 +98,21 @@
           </c:otherwise>
         </c:choose>
       </p>
-      <div class="card" style="padding: 10px 14px; margin-bottom: 14px; background: var(--soft);">
-        <div style="font-size: 12px; color: var(--mute);">Your Account:</div>
-        <div style="font-weight: 600; font-size: 15px;"><c:out value="${currentUser.name}"/> (<c:out value="${currentUser.email}"/>)</div>
-        <div style="font-size: 12px; margin-top: 4px; color: var(--accent-text);">
-          Current status: <strong>${currentUser.pending ? 'Pending Approval' : 'Viewer (Read-Only)'}</strong>
+      <div class="card" style="padding: 12px 14px; margin-bottom: 14px; background: var(--surface-2);">
+        <div class="kid-info-label">Your Account</div>
+        <div style="font-weight: 700; font-size: 15px; margin-top: 2px;">
+          <c:out value="${currentUser.name}"/> <span class="meta">(<c:out value="${currentUser.email}"/>)</span>
+        </div>
+        <div style="font-size: 12.5px; margin-top: 6px; color: #ff9c47;">
+          Status: <strong>${currentUser.pending ? 'Pending Approval' : 'Viewer (Read-Only)'}</strong>
         </div>
       </div>
       <label for="req_note">Optional Note / Role in Mandal</label>
       <input id="req_note" name="note" type="text" value="<c:out value='${currentUser.requestNote}'/>"
              placeholder="e.g. Volunteer / Sabha Coordinator" autocomplete="off" autofocus>
-      <div class="row" style="margin-top: 20px;">
+      <div class="row" style="margin-top: 22px;">
         <button type="button" class="btn ghost" data-close-dialog>Cancel</button>
-        <button type="submit" class="btn">${currentUser.pending ? 'Update Request' : 'Send Request to Admins'}</button>
+        <button type="submit" class="btn">${currentUser.pending ? 'Update Request' : 'Send Request'}</button>
       </div>
     </form>
   </dialog>
