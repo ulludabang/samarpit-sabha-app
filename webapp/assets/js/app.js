@@ -209,4 +209,15 @@
   if (sabhaSelect && sabhaSelect.form) {
     sabhaSelect.addEventListener('change', () => sabhaSelect.form.submit());
   }
+
+  // 11. Liquid Glass specular pointer sheen on cards & KPI tiles
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.addEventListener('pointermove', (e) => {
+      const el = e.target.closest('.card, .kpi-tile');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+  }
 })();

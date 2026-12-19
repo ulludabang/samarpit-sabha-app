@@ -1,53 +1,81 @@
 /* ==============================================================================
-   SAMARPIT IRANIWADI — Obsidian & Sunset Orange Bento UI System
+   SAMARPIT IRANIWADI — Liquid Glass UI/UX (Obsidian & Sunset Orange)
+   Optical translucent glass surfaces, specular rim lighting, refractive aura
    ============================================================================== */
 
 :root {
   color-scheme: dark;
-  --bg: #0a0d14;
-  --bg-glow: radial-gradient(640px circle at 10% -8%, rgba(255, 106, 0, 0.22), transparent 60%),
-             radial-gradient(520px circle at 92% 108%, rgba(255, 132, 20, 0.14), transparent 55%);
-  --surface: #121722;
-  --surface-2: #181f2e;
-  --surface-3: #1e273a;
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --bg: #07090f;
 
-  --ink: #f6f8fc;
-  --mute: #94a1b8;
-  --subtle: #69758d;
+  /* Liquid Glass Material Tokens */
+  --glass-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.105) 0%,
+    rgba(255, 255, 255, 0.045) 55%,
+    rgba(255, 130, 36, 0.055) 100%
+  );
+  --glass-bg-hover: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.065) 55%,
+    rgba(255, 138, 42, 0.09) 100%
+  );
+  --glass-deep: rgba(14, 18, 29, 0.62);
+  --glass-input: rgba(10, 14, 24, 0.56);
+  --glass-blur: blur(28px) saturate(185%);
+  --glass-blur-heavy: blur(36px) saturate(210%);
 
+  --glass-border: rgba(255, 255, 255, 0.17);
+  --glass-border-strong: rgba(255, 255, 255, 0.28);
+  --glass-rim: inset 0 1.5px 0 rgba(255, 255, 255, 0.30),
+               inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+               inset 1px 0 0 rgba(255, 255, 255, 0.12);
+
+  --ink: #f7f9fd;
+  --mute: #a6b2c9;
+  --subtle: #7886a1;
+
+  /* Liquid Tangerine / Sunset Orange Glass */
   --orange: #ff6a00;
-  --orange-2: #ff8c1a;
-  --orange-grad: linear-gradient(135deg, #ff5e00 0%, #ff8514 100%);
-  --orange-soft: rgba(255, 106, 0, 0.14);
-  --orange-border: rgba(255, 118, 20, 0.42);
-  --orange-glow: 0 12px 30px rgba(255, 106, 0, 0.30);
+  --orange-2: #ff9429;
+  --orange-grad: linear-gradient(135deg, rgba(255, 98, 0, 0.90) 0%, rgba(255, 144, 34, 0.80) 100%);
+  --orange-rim: inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
+                inset 0 -2px 8px rgba(168, 44, 0, 0.35);
+  --orange-soft: rgba(255, 112, 16, 0.18);
+  --orange-border: rgba(255, 146, 56, 0.48);
+  --orange-glow: 0 14px 36px rgba(255, 102, 0, 0.34);
 
-  /* Signature pure-white high-contrast inset surfaces (reference Panels 1, 3, 4) */
-  --light-card: #ffffff;
-  --light-ink: #0f1520;
-  --light-mute: #5b6578;
-  --light-line: #e4e8f0;
-  --light-input: #f4f6fa;
+  /* Frosted Porcelain Liquid Glass (high-contrast inset panels & search) */
+  --light-glass: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(248, 250, 255, 0.82) 100%
+  );
+  --light-rim: inset 0 1.5px 0 rgba(255, 255, 255, 1),
+               inset 0 -1px 0 rgba(15, 23, 42, 0.06);
+  --light-ink: #0e1420;
+  --light-mute: #525d72;
+  --light-line: rgba(15, 23, 42, 0.12);
+  --light-input: rgba(255, 255, 255, 0.72);
 
-  --ok: #22c55e;
-  --ok-bg: rgba(34, 197, 94, 0.16);
-  --ok-border: rgba(34, 197, 94, 0.42);
-  --no: #f87171;
-  --no-bg: rgba(239, 68, 68, 0.16);
-  --no-border: rgba(239, 68, 68, 0.42);
-  --warn: #fbbf24;
-  --warn-bg: rgba(251, 191, 36, 0.14);
+  /* Semantic Glass Tints */
+  --ok: #34d399;
+  --ok-bg: rgba(16, 185, 129, 0.20);
+  --ok-border: rgba(52, 211, 153, 0.45);
+  --no: #fb7185;
+  --no-bg: rgba(244, 63, 94, 0.20);
+  --no-border: rgba(251, 113, 133, 0.46);
+  --warn: #fcd34d;
+  --warn-bg: rgba(245, 158, 11, 0.20);
 
-  --radius-xl: 26px;
-  --radius-lg: 20px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
+  --radius-xl: 28px;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
   --radius-pill: 999px;
 
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.48);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.32);
+  --shadow-glass: 0 22px 54px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.26);
+  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.42);
 
   accent-color: var(--orange);
   box-sizing: border-box;
@@ -59,18 +87,61 @@
 
 html {
   background: var(--bg);
-  scroll-padding-top: 84px;
+  scroll-padding-top: 92px;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
-  background-image: var(--bg-glow);
-  background-attachment: fixed;
   color: var(--ink);
   font: 15.5px/1.55 "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ==============================================================================
+   Ambient Liquid Aurora Mesh (Refracts Through All Glass Panels)
+   ============================================================================== */
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(88px);
+  will-change: transform;
+}
+
+body::before {
+  width: min(680px, 90vw);
+  height: min(680px, 90vw);
+  top: -180px;
+  left: -140px;
+  background: radial-gradient(circle, rgba(255, 102, 0, 0.42) 0%, rgba(255, 148, 42, 0.16) 48%, transparent 72%);
+  animation: liquidDriftA 18s ease-in-out infinite alternate;
+}
+
+body::after {
+  width: min(620px, 88vw);
+  height: min(620px, 88vw);
+  bottom: -190px;
+  right: -130px;
+  background: radial-gradient(circle, rgba(255, 126, 20, 0.30) 0%, rgba(67, 97, 238, 0.18) 52%, transparent 74%);
+  animation: liquidDriftB 22s ease-in-out infinite alternate;
+}
+
+@keyframes liquidDriftA {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(60px, 48px, 0) scale(1.12); }
+}
+
+@keyframes liquidDriftB {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-54px, -42px, 0) scale(1.1); }
 }
 
 h1, h2, h3, h4 {
@@ -85,17 +156,18 @@ a {
 }
 
 /* ==============================================================================
-   Sticky Obsidian Top Bar
+   Floating Liquid Glass Top Bar
    ============================================================================== */
 
 .topbar {
   position: sticky;
   top: 0;
   z-index: 90;
-  background: rgba(10, 13, 20, 0.84);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border);
+  background: rgba(12, 16, 26, 0.56);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 8px 28px rgba(0, 0, 0, 0.30);
 }
 
 .topbar-inner {
@@ -117,17 +189,18 @@ a {
 }
 
 .brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
   background: var(--orange-grad);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: var(--orange-rim), 0 8px 22px rgba(255, 102, 0, 0.42);
   display: grid;
   place-items: center;
   font-family: "Space Grotesk", sans-serif;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 19px;
   color: #fff;
-  box-shadow: 0 6px 18px rgba(255, 106, 0, 0.36);
 }
 
 .brand-text {
@@ -157,29 +230,32 @@ a {
   height: 7px;
   border-radius: 50%;
   background: var(--ok);
-  box-shadow: 0 0 8px var(--ok);
+  box-shadow: 0 0 10px var(--ok);
   display: inline-block;
 }
 
-/* Desktop Center Pill Navigation */
+/* Desktop Center Liquid Glass Pill Rail */
 .desktop-nav {
   display: none;
   align-items: center;
   gap: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim);
   border-radius: var(--radius-pill);
   padding: 4px;
 }
 
 .desktop-nav a {
   text-decoration: none;
-  padding: 7px 16px;
+  padding: 7px 17px;
   border-radius: var(--radius-pill);
   font-size: 13.5px;
   font-weight: 600;
   color: var(--mute);
-  transition: all 0.18s ease;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -187,13 +263,14 @@ a {
 
 .desktop-nav a:hover {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .desktop-nav a[aria-current="page"] {
   background: var(--orange-grad);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(255, 106, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: var(--orange-rim), 0 6px 18px rgba(255, 102, 0, 0.38);
 }
 
 .auth-header {
@@ -207,9 +284,12 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 4px 11px 4px 5px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim);
+  padding: 4px 12px 4px 5px;
   border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 600;
@@ -221,8 +301,8 @@ a {
   height: 28px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--surface-3);
-  border: 1.5px solid var(--orange);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 152, 66, 0.8);
   flex-shrink: 0;
 }
 
@@ -231,6 +311,8 @@ a {
   height: 28px;
   border-radius: 50%;
   background: var(--orange-grad);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: var(--orange-rim);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -244,21 +326,21 @@ a {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
   text-transform: uppercase;
 }
 
 .badge-role.admin {
   background: var(--orange-soft);
-  color: #ff9c47;
+  color: #ffb26b;
   border: 1px solid var(--orange-border);
 }
 
 .badge-role.viewer {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.10);
   color: var(--mute);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 /* ==============================================================================
@@ -268,7 +350,7 @@ a {
 .wrap {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 20px 104px;
+  padding: 26px 20px 108px;
 }
 
 .wrap-narrow {
@@ -281,13 +363,14 @@ a {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .page-title {
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(25px, 3vw, 33px);
   font-weight: 700;
   color: var(--ink);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
 }
 
 .page-sub {
@@ -296,54 +379,86 @@ a {
   margin: 4px 0 0;
 }
 
+/* Liquid Glass Specular Pointer Sheen Overlay */
+.kpi-tile,
+.card,
+.login-showcase {
+  --mx: 50%;
+  --my: 0%;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-tile::after,
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(320px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.14), transparent 58%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.kpi-tile:hover::after,
+.card:hover::after {
+  opacity: 1;
+}
+
 .bento-kpis {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-bottom: 22px;
+  gap: 14px;
+  margin-bottom: 24px;
 }
 
 .kpi-tile {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim), var(--shadow-float);
   border-radius: var(--radius-lg);
-  padding: 16px 18px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease;
 }
 
 .kpi-tile:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-strong);
+  transform: translateY(-3px);
+  border-color: var(--glass-border-strong);
+  background: var(--glass-bg-hover);
 }
 
 .kpi-tile.accent {
   background: var(--orange-grad);
-  border-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.36);
   color: #ffffff;
-  box-shadow: var(--orange-glow);
+  box-shadow: var(--orange-rim), var(--orange-glow);
 }
 
 .kpi-tile.light {
-  background: var(--light-card);
+  background: var(--light-glass);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
   color: var(--light-ink);
-  border-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: var(--light-rim), var(--shadow-float);
 }
 
 .kpi-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   color: var(--mute);
 }
 
 .kpi-tile.accent .kpi-label {
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.90);
 }
 
 .kpi-tile.light .kpi-label {
@@ -352,7 +467,7 @@ a {
 
 .kpi-value {
   font-family: "Space Grotesk", sans-serif;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
@@ -365,17 +480,19 @@ a {
 }
 
 /* ==============================================================================
-   Cards (Dark Obsidian, Orange Showcase Frame, Pure White Contrast)
+   Liquid Glass Cards (Frosted Obsidian, Refractive Orange Lens, Porcelain Glass)
    ============================================================================== */
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
+  padding: 20px 22px;
   margin-bottom: 14px;
-  box-shadow: var(--shadow-md);
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  box-shadow: var(--glass-rim), var(--shadow-glass);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease;
 }
 
 .bento-grid-2 .card {
@@ -385,16 +502,25 @@ a {
 }
 
 .card:hover {
-  border-color: var(--border-strong);
+  border-color: var(--glass-border-strong);
+  background: var(--glass-bg-hover);
 }
 
-/* Orange-framed Hero Card (Signature Panel 2 & 3 Bento Block) */
+/* Refractive Sunset-Orange Liquid Glass Showcase Frame */
 .orange-frame {
-  background: var(--orange-grad);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 102, 0, 0.74) 0%,
+    rgba(255, 148, 42, 0.56) 52%,
+    rgba(255, 86, 0, 0.68) 100%
+  );
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   border-radius: var(--radius-xl);
   padding: 12px;
-  box-shadow: var(--orange-glow);
-  margin-bottom: 20px;
+  box-shadow: var(--orange-rim), var(--orange-glow), var(--shadow-glass);
+  margin-bottom: 22px;
 }
 
 .orange-frame-header {
@@ -402,30 +528,37 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 10px 12px;
+  padding: 4px 12px 12px;
   color: #ffffff;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-shadow: 0 1px 8px rgba(120, 36, 0, 0.35);
 }
 
 .orange-frame-inner {
-  background: var(--surface);
-  border-radius: 18px;
-  padding: 20px 22px;
+  background: rgba(11, 15, 24, 0.72);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  border-radius: 20px;
+  padding: 22px 24px;
   color: var(--ink);
 }
 
-/* Pure White High-Contrast Card (Panels 1, 3, 4) */
+/* Frosted Porcelain Liquid Glass Card (Login & Light Panels) */
 .card-light {
   color-scheme: light;
-  background: var(--light-card);
+  background: var(--light-glass);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
   color: var(--light-ink);
-  border: 1px solid var(--light-line);
+  border: 1px solid rgba(255, 255, 255, 0.78);
   border-radius: var(--radius-xl);
-  padding: 24px;
-  box-shadow: var(--shadow-lg);
+  padding: 26px;
+  box-shadow: var(--light-rim), 0 24px 60px rgba(0, 0, 0, 0.42);
 }
 
 .card-light .meta {
@@ -442,14 +575,15 @@ a {
   background: var(--light-input);
   color: var(--light-ink);
   border-color: var(--light-line);
+  backdrop-filter: blur(12px);
 }
 
 .card-light input:focus,
 .card-light select:focus,
 .card-light textarea:focus {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.96);
   border-color: var(--orange);
-  box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.15);
+  box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.18);
 }
 
 .row {
@@ -467,7 +601,7 @@ a {
 .date {
   font-weight: 600;
   font-size: 13.5px;
-  color: #ff9c47;
+  color: #ffb26b;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -492,18 +626,20 @@ a {
   margin: 12px 0;
   font-size: 14px;
   line-height: 1.55;
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-left: 3px solid var(--orange);
-  padding: 10px 14px;
-  border-radius: 6px 12px 12px 6px;
-  color: #d6deec;
+  padding: 11px 14px;
+  border-radius: 8px 14px 14px 8px;
+  color: #e0e7f5;
 }
 
-/* Progress Bar */
+/* Liquid Progress Track */
 .progress-track {
   width: 100%;
-  height: 7px;
-  background: rgba(255, 255, 255, 0.08);
+  height: 8px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: var(--radius-pill);
   overflow: hidden;
   margin: 10px 0 6px;
@@ -512,11 +648,12 @@ a {
 .progress-fill {
   height: 100%;
   background: var(--orange-grad);
+  box-shadow: 0 0 14px rgba(255, 112, 16, 0.65);
   border-radius: var(--radius-pill);
-  transition: width 0.3s ease;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Chips */
+/* Liquid Glass Chips */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -524,16 +661,18 @@ a {
   font-size: 12px;
   font-weight: 700;
   border-radius: var(--radius-pill);
-  padding: 4px 11px;
+  padding: 4px 12px;
   background: var(--orange-soft);
-  color: #ffa24d;
+  backdrop-filter: blur(12px);
+  color: #ffb878;
   border: 1px solid var(--orange-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .chip.solid {
   background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .chip.ended {
@@ -549,7 +688,7 @@ a {
 }
 
 /* ==============================================================================
-   Buttons (Electric Orange Pills & Crisp Obsidian Ghost Pills)
+   Liquid Glass Buttons (Refractive Orange Pills & Translucent Glass Pills)
    ============================================================================== */
 
 button, a.btn {
@@ -561,8 +700,9 @@ button, a.btn {
 
 .btn {
   border-radius: var(--radius-pill);
-  padding: 10px 20px;
+  padding: 10px 21px;
   background: var(--orange-grad);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   color: #ffffff;
   font-weight: 700;
   font-size: 14px;
@@ -570,61 +710,55 @@ button, a.btn {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  box-shadow: 0 6px 20px rgba(255, 106, 0, 0.28);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  box-shadow: var(--orange-rim), 0 8px 24px rgba(255, 102, 0, 0.36);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
 }
 
 .btn:hover {
-  filter: brightness(1.07);
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(255, 106, 0, 0.38);
+  filter: brightness(1.08);
+  transform: translateY(-1.5px);
+  box-shadow: var(--orange-rim), 0 12px 28px rgba(255, 102, 0, 0.48);
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .btn.ghost {
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   color: var(--ink);
-  border: 1px solid var(--border);
-  box-shadow: none;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim);
 }
 
 .btn.ghost:hover {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
-  box-shadow: none;
-  filter: none;
-}
-
-.btn.white {
-  background: #ffffff;
-  color: var(--light-ink);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-}
-
-.btn.white:hover {
-  background: #f3f5fa;
+  background: rgba(255, 255, 255, 0.15);
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.25);
   filter: none;
 }
 
 .btn.danger {
   background: var(--no-bg);
-  color: var(--no);
+  backdrop-filter: blur(14px);
+  color: #fda4af;
   border: 1px solid var(--no-border);
-  box-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .btn.danger:hover {
-  background: rgba(239, 68, 68, 0.25);
+  background: rgba(244, 63, 94, 0.30);
+  box-shadow: 0 6px 18px rgba(244, 63, 94, 0.28);
 }
 
 .btn.warn {
   background: var(--warn-bg);
+  backdrop-filter: blur(14px);
   color: var(--warn);
-  border: 1px solid rgba(251, 191, 36, 0.38);
-  box-shadow: none;
+  border: 1px solid rgba(252, 211, 77, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20);
 }
 
 .btn.sm {
@@ -633,53 +767,59 @@ button, a.btn {
 }
 
 .btn-approve {
-  background: var(--ok);
-  color: #052e16;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.92), rgba(16, 185, 129, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  color: #032111;
   border-radius: var(--radius-pill);
-  padding: 7px 14px;
+  padding: 7px 15px;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 6px 18px rgba(34, 197, 94, 0.32);
 }
 
 .btn-approve:hover {
   filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
 .btn-google {
   width: 100%;
-  background: #ffffff;
-  color: #1f2937;
-  border: 1.5px solid #dde2ec;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  color: #161e2e;
+  border: 1px solid rgba(15, 23, 42, 0.14);
   font-weight: 700;
   padding: 12px 18px;
   border-radius: var(--radius-pill);
   font-size: 15px;
-  box-shadow: 0 2px 8px rgba(15, 21, 32, 0.06);
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px rgba(15, 21, 32, 0.08);
 }
 
 .btn-google:hover {
-  background: #f8fafc;
-  border-color: #c5cddc;
-  box-shadow: 0 4px 14px rgba(15, 21, 32, 0.1);
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.24);
+  box-shadow: 0 8px 20px rgba(15, 21, 32, 0.12);
   filter: none;
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--orange);
+  outline: 2.5px solid var(--orange-2);
   outline-offset: 2px;
 }
 
 /* ==============================================================================
-   Segmented Switchers & Attendance Controls
+   Liquid Glass Segmented Controls & Attendance Toggles
    ============================================================================== */
 
 .pages {
   display: inline-flex;
   gap: 4px;
   margin: 0 0 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim);
   border-radius: var(--radius-pill);
   padding: 4px;
   width: 100%;
@@ -696,7 +836,7 @@ button, a.btn {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--mute);
-  transition: all 0.18s ease;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pages a:hover, .pages button:hover {
@@ -706,13 +846,14 @@ button, a.btn {
 .pages a[aria-current="true"], .pages button[aria-pressed="true"] {
   background: var(--orange-grad);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(255, 106, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: var(--orange-rim), 0 4px 16px rgba(255, 102, 0, 0.36);
 }
 
-/* Light-card pill tabs (inside white login card) */
 .card-light .pages {
-  background: var(--light-input);
-  border-color: var(--light-line);
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
   max-width: none;
 }
 
@@ -726,8 +867,10 @@ button, a.btn {
 
 .seg {
   display: inline-flex;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim);
   border-radius: var(--radius-pill);
   padding: 3px;
   gap: 3px;
@@ -741,23 +884,24 @@ button, a.btn {
   color: var(--mute);
   font-size: 13px;
   font-weight: 700;
-  transition: all 0.16s ease;
+  transition: all 0.18s ease;
 }
 
 .seg button:hover:not(:disabled) {
   color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .seg button.on-p {
-  background: var(--ok);
-  color: #052e16;
-  box-shadow: 0 3px 12px rgba(34, 197, 94, 0.34);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.92), rgba(16, 185, 129, 0.85));
+  color: #032111;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 14px rgba(34, 197, 94, 0.38);
 }
 
 .seg button.on-a {
-  background: #ef4444;
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.92), rgba(225, 29, 72, 0.85));
   color: #ffffff;
-  box-shadow: 0 3px 12px rgba(239, 68, 68, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 4px 14px rgba(244, 63, 94, 0.38);
 }
 
 .seg button:disabled {
@@ -766,57 +910,61 @@ button, a.btn {
 }
 
 /* ==============================================================================
-   Search Bar (Signature Pure-White Pill Search from Reference Panel 3)
+   Frosted Porcelain Pill Search Bar
    ============================================================================== */
 
 .search-pill-wrap {
   position: relative;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .search-pill-icon {
   position: absolute;
-  left: 16px;
+  left: 17px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--light-mute);
   pointer-events: none;
   font-size: 16px;
+  z-index: 1;
 }
 
 .search-pill {
   color-scheme: light;
   width: 100%;
-  background: #ffffff;
+  background: var(--light-glass);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
   color: var(--light-ink);
-  border: 2px solid transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
   border-radius: var(--radius-pill);
-  padding: 13px 18px 13px 44px;
+  padding: 13px 20px 13px 46px;
   font-size: 15px;
   font-weight: 500;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: var(--light-rim), 0 12px 30px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .search-pill::placeholder {
-  color: #7c869c;
+  color: #6b768c;
 }
 
 .search-pill:focus {
+  background: rgba(255, 255, 255, 0.96);
   border-color: var(--orange);
-  box-shadow: 0 0 0 4px rgba(255, 106, 0, 0.22);
+  box-shadow: 0 0 0 4px rgba(255, 106, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.30);
   outline: none;
 }
 
 /* ==============================================================================
-   Forms & Inputs
+   Forms & Glass Inputs
    ============================================================================== */
 
 label {
   display: block;
   font-weight: 600;
   font-size: 13px;
-  color: #cbd5e6;
+  color: #d6e0f0;
   margin: 13px 0 5px;
   text-align: left;
 }
@@ -826,17 +974,25 @@ input, textarea, select {
   font: inherit;
   font-size: 14.5px;
   color: var(--ink);
-  background: var(--surface-2);
-  border: 1.5px solid var(--border);
+  background: var(--glass-input);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   padding: 11px 14px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
 input:focus, textarea:focus, select:focus {
-  border-color: var(--orange);
-  box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.18);
+  background: rgba(16, 22, 36, 0.76);
+  border-color: var(--orange-2);
+  box-shadow: 0 0 0 3px rgba(255, 112, 16, 0.24);
   outline: none;
+}
+
+select option {
+  background: #121722;
+  color: #f6f8fc;
 }
 
 .password-wrap {
@@ -870,10 +1026,10 @@ input:focus, textarea:focus, select:focus {
   gap: 12px;
   margin: 18px 0;
   color: var(--light-mute);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
 }
 
 .auth-divider::before,
@@ -885,7 +1041,7 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* ==============================================================================
-   Login Split Bento Showcase (Reference Panel 1)
+   Liquid Glass Split Login Showcase
    ============================================================================== */
 
 .login-shell {
@@ -897,38 +1053,39 @@ input:focus, textarea:focus, select:focus {
 
 .login-showcase {
   width: 100%;
-  max-width: 960px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 30px;
-  padding: 24px;
+  max-width: 980px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 34px;
+  padding: 26px;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 24px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: var(--shadow-lg);
+  gap: 26px;
+  box-shadow: var(--glass-rim), var(--shadow-glass);
 }
 
-/* Sculpted Sunset Orange Architectural Corner Shape (Panel 1) */
+/* Translucent Liquid-Orange Glass Corner Refraction */
 .login-showcase::before {
   content: "";
   position: absolute;
-  top: -70px;
-  left: -60px;
-  width: 240px;
-  height: 210px;
-  background: var(--orange-grad);
-  border-radius: 0 0 90px 40px;
+  top: -75px;
+  left: -65px;
+  width: 260px;
+  height: 225px;
+  background: linear-gradient(135deg, rgba(255, 98, 0, 0.88), rgba(255, 152, 46, 0.62));
+  border-radius: 0 0 96px 44px;
   transform: rotate(-8deg);
+  filter: blur(2px);
+  box-shadow: 0 18px 46px rgba(255, 102, 0, 0.40);
   pointer-events: none;
-  opacity: 0.95;
 }
 
 .login-hero {
   position: relative;
   z-index: 1;
-  padding: 26px 12px 12px;
+  padding: 24px 12px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -940,9 +1097,11 @@ input:focus, textarea:focus, select:focus {
   align-items: center;
   gap: 8px;
   width: fit-content;
-  background: rgba(10, 13, 20, 0.72);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 14, 24, 0.56);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30);
   color: #ffffff;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
@@ -953,14 +1112,17 @@ input:focus, textarea:focus, select:focus {
 }
 
 .login-hero h1 {
-  font-size: clamp(28px, 4vw, 40px);
+  font-size: clamp(29px, 4vw, 42px);
   font-weight: 700;
   color: #ffffff;
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
 .login-hero h1 span {
-  color: #ff8c1a;
+  background: linear-gradient(135deg, #ff9f43 0%, #ff6a00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .login-hero p {
@@ -977,13 +1139,15 @@ input:focus, textarea:focus, select:focus {
 }
 
 .feature-pill {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 11px 13px;
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  padding: 12px 14px;
   font-size: 13px;
   font-weight: 600;
-  color: #e4eaf6;
+  color: #edf2fb;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -995,21 +1159,22 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* ==============================================================================
-   Bhulku Profile Cards & Info Chips
+   Bhulku Profile Glass Chips
    ============================================================================== */
 
 .kid-meta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 12px 0;
+  margin: 14px 0;
 }
 
 .kid-info-chip {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 11px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 9px 12px;
   min-width: 0;
 }
 
@@ -1019,10 +1184,10 @@ input:focus, textarea:focus, select:focus {
 
 .kid-info-label {
   display: block;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--subtle);
 }
 
@@ -1036,7 +1201,7 @@ input:focus, textarea:focus, select:focus {
 }
 
 .kid-info-val a {
-  color: #ff9c47;
+  color: #ffb26b;
   text-decoration: none;
 }
 
@@ -1045,15 +1210,18 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* ==============================================================================
-   Banners, Alerts, Logs & Admin Cards
+   Banners, Alerts, Logs & Admin Glass Cards
    ============================================================================== */
 
 .readonly-banner {
-  background: var(--surface);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--orange-border);
   border-left: 4px solid var(--orange);
+  box-shadow: var(--glass-rim), var(--shadow-float);
   border-radius: var(--radius-md);
-  padding: 12px 16px;
+  padding: 13px 16px;
   font-size: 13.5px;
   color: var(--ink);
   margin: 0 0 18px;
@@ -1066,14 +1234,14 @@ input:focus, textarea:focus, select:focus {
 
 .readonly-banner.pending {
   border-left-color: var(--warn);
-  border-color: rgba(251, 191, 36, 0.35);
+  border-color: rgba(252, 211, 77, 0.40);
 }
 
 .alert-error {
-  background: #fee2e2;
+  background: rgba(254, 226, 226, 0.90);
   color: #991b1b;
   border: 1px solid #fca5a5;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 10px 14px;
   margin-bottom: 14px;
   font-size: 13.5px;
@@ -1082,8 +1250,9 @@ input:focus, textarea:focus, select:focus {
 
 .alert-lock {
   background: var(--no-bg);
+  backdrop-filter: blur(14px);
   border: 1px solid var(--no-border);
-  color: #fecaca;
+  color: #fecdd3;
   padding: 12px 16px;
   border-radius: var(--radius-md);
   margin: 14px 0 8px;
@@ -1096,21 +1265,25 @@ input:focus, textarea:focus, select:focus {
 .log-card {
   display: flex;
   gap: 14px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  padding: 15px 18px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
   border-left: 3px solid var(--orange);
+  box-shadow: var(--glass-rim), var(--shadow-float);
   border-radius: var(--radius-md);
-  margin-bottom: 10px;
+  margin-bottom: 11px;
 }
 
 .log-avatar-placeholder {
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--orange-soft);
-  color: #ff9c47;
+  color: #ffb26b;
   border: 1px solid var(--orange-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1142,8 +1315,10 @@ input:focus, textarea:focus, select:focus {
 }
 
 .pending-user-card {
-  background: var(--surface-2);
-  border: 1.5px solid var(--orange-border);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--orange-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   border-radius: var(--radius-md);
   padding: 14px 16px;
   margin-bottom: 10px;
@@ -1155,24 +1330,26 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* ==============================================================================
-   Floating Mobile Navigation Capsule (Reference Panel 4)
+   Floating Liquid Glass Mobile Navigation Capsule (iOS 26 Style)
    ============================================================================== */
 
 .tabs {
   position: fixed;
   left: 14px;
   right: 14px;
-  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 4px;
-  background: rgba(18, 23, 34, 0.94);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--border-strong);
+  background: rgba(18, 22, 34, 0.56);
+  backdrop-filter: blur(36px) saturate(220%);
+  -webkit-backdrop-filter: blur(36px) saturate(220%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+              inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+              0 18px 42px rgba(0, 0, 0, 0.55);
   border-radius: var(--radius-pill);
   padding: 6px;
   z-index: 100;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
 }
 
 .tabs a {
@@ -1187,30 +1364,41 @@ input:focus, textarea:focus, select:focus {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  transition: all 0.18s ease;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tabs a[aria-current="page"] {
   background: var(--orange-grad);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(255, 106, 0, 0.36);
+  box-shadow: var(--orange-rim), 0 6px 18px rgba(255, 102, 0, 0.42);
 }
 
 /* ==============================================================================
-   Native Modal Dialogs (Modern Web Guidance)
+   Liquid Glass Native Modal Dialogs (Modern Web Guidance)
    ============================================================================== */
 
 dialog {
-  border: 1px solid var(--border-strong);
-  border-top: 4px solid var(--orange);
-  border-radius: 24px;
-  background: var(--surface);
+  border: 1px solid var(--glass-border-strong);
+  border-top: 3px solid var(--orange-2);
+  border-radius: 28px;
+  background: rgba(16, 21, 34, 0.78);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
   color: var(--ink);
   width: min(520px, calc(100% - 24px));
-  padding: 24px;
+  padding: 26px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--glass-rim), 0 30px 72px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
 }
 
 dialog:modal {
@@ -1218,8 +1406,9 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(5, 8, 14, 0.74);
-  backdrop-filter: blur(6px);
+  background: rgba(4, 7, 14, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -1231,7 +1420,7 @@ dialog h1.dialog-title {
 }
 
 /* ==============================================================================
-   Toasts & Empty States
+   Liquid Glass Toasts & Empty States
    ============================================================================== */
 
 #toast-container {
@@ -1249,41 +1438,43 @@ dialog h1.dialog-title {
 
 .toast {
   pointer-events: auto;
-  background: var(--surface-2);
+  background: rgba(20, 26, 40, 0.76);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
   color: var(--ink);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-rim), var(--shadow-glass);
   padding: 12px 18px;
   border-radius: var(--radius-pill);
   font-size: 14px;
   font-weight: 600;
-  box-shadow: var(--shadow-lg);
   display: flex;
   align-items: center;
   justify-content: space-between;
   transition: opacity 0.25s ease;
-  animation: toastIn 0.22s ease-out;
+  animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .toast.ok {
-  background: #0d2a1c;
-  color: #86efac;
+  background: rgba(12, 46, 32, 0.76);
+  color: #a7f3d0;
   border-color: var(--ok-border);
 }
 
 .toast.error {
-  background: #2e1015;
-  color: #fca5a5;
+  background: rgba(54, 16, 26, 0.78);
+  color: #fecdd3;
   border-color: var(--no-border);
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .empty {
   text-align: center;
-  padding: 44px 20px;
+  padding: 46px 22px;
 }
 
 .empty h3 {
@@ -1300,7 +1491,29 @@ dialog h1.dialog-title {
 }
 
 /* ==============================================================================
-   Responsive Breakpoints (Desktop Bento Grid & Navbar)
+   Graceful Fallbacks & Reduced Motion
+   ============================================================================== */
+
+@supports not (backdrop-filter: blur(1px)) {
+  .card, .kpi-tile, .login-showcase, .topbar, .tabs, dialog {
+    background: rgba(18, 23, 34, 0.94);
+  }
+  .card-light, .kpi-tile.light, .search-pill {
+    background: #ffffff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after {
+    animation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==============================================================================
+   Responsive Breakpoints
    ============================================================================== */
 
 @media (min-width: 760px) {
@@ -1314,8 +1527,8 @@ dialog h1.dialog-title {
 
   .login-showcase {
     grid-template-columns: 1.08fr 0.92fr;
-    padding: 32px;
-    gap: 32px;
+    padding: 34px;
+    gap: 34px;
     align-items: center;
   }
 }
@@ -1330,6 +1543,6 @@ dialog h1.dialog-title {
   }
 
   .wrap {
-    padding: 28px 20px 56px;
+    padding: 30px 20px 58px;
   }
 }
