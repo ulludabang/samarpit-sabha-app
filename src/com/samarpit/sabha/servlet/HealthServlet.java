@@ -5,6 +5,7 @@ import com.samarpit.sabha.infra.EventBusClient;
 import com.samarpit.sabha.infra.RedisClient;
 import com.samarpit.sabha.infra.S3StorageService;
 import com.samarpit.sabha.infra.SearchIndexClient;
+import com.samarpit.sabha.util.FieldCryptoUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,11 +26,13 @@ public class HealthServlet extends HttpServlet {
         String rabbitStatus = !EventBusClient.isEnabled() ? "disabled" : (EventBusClient.ping() ? "up" : "down");
         String esStatus = !SearchIndexClient.isEnabled() ? "disabled" : (SearchIndexClient.ping() ? "up" : "down");
         String s3Status = !S3StorageService.isEnabled() ? "disabled" : (S3StorageService.ping() ? "up" : "down");
+        String piiStatus = FieldCryptoUtil.isEnabled() ? "aes-256-gcm" : "disabled";
 
         resp.setStatus(HttpServletResponse.SC_OK);
         resp.setContentType("application/json; charset=UTF-8");
         resp.setHeader("X-App-Node", node);
         resp.getWriter().write("{\"status\":\"ok\",\"node\":\"" + node + "\","
+                + "\"security\":{\"piiEncryption\":\"" + piiStatus + "\",\"rateLimit\":\"active\",\"csp\":\"strict\"},"
                 + "\"components\":{"
                 + "\"mysql\":\"" + mysqlStatus + "\","
                 + "\"redis\":\"" + redisStatus + "\","

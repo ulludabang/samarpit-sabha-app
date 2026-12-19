@@ -10,4 +10,9 @@ if ! grep -q "RemoteIpValve" /usr/local/tomcat/conf/server.xml; then
   sed -i 's|<Engine name="Catalina" defaultHost="localhost">|<Engine name="Catalina" defaultHost="localhost">\n      <Valve className="org.apache.catalina.valves.RemoteIpValve" protocolHeader="x-forwarded-proto" hostHeader="x-forwarded-host" />|' /usr/local/tomcat/conf/server.xml
 fi
 
+# Enforce SameSite=Lax on JSESSIONID cookies (CSRF defense while preserving Google OAuth redirects)
+if ! grep -q "sameSiteCookies" /usr/local/tomcat/conf/context.xml; then
+  sed -i 's|</Context>|    <CookieProcessor sameSiteCookies="Lax" />\n</Context>|' /usr/local/tomcat/conf/context.xml
+fi
+
 exec catalina.sh run

@@ -24,10 +24,24 @@ public class AuthFilter implements Filter {
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse resp = (HttpServletResponse) response;
 
-        // Baseline security headers
+        // Defense-in-Depth HTTP security headers
         resp.setHeader("X-Content-Type-Options", "nosniff");
         resp.setHeader("X-Frame-Options", "DENY");
         resp.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+        resp.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+        resp.setHeader("Content-Security-Policy",
+                "default-src 'self'; "
+                + "script-src 'self'; "
+                + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                + "font-src 'self' https://fonts.gstatic.com; "
+                + "img-src 'self' https://lh3.googleusercontent.com https://*.googleusercontent.com data:; "
+                + "form-action 'self'; "
+                + "frame-ancestors 'none'; "
+                + "base-uri 'self'; "
+                + "object-src 'none'");
+        if (req.isSecure() || "https".equalsIgnoreCase(req.getHeader("X-Forwarded-Proto"))) {
+            resp.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+        }
 
         String ctx = req.getContextPath();
         String path = req.getRequestURI().substring(ctx.length());
@@ -37,6 +51,10 @@ public class AuthFilter implements Filter {
             chain.doFilter(request, response);
             return;
         }
+
+        // Prevent caching of sensitive authenticated HTML responses
+        resp.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        resp.setHeader("Pragma", "no-cache");
 
         HttpSession session = req.getSession(true);
         req.setAttribute("csrfToken", CsrfUtil.getOrCreateToken(session));

@@ -43,7 +43,7 @@ public final class SchemaInitializer {
                     cls VARCHAR(100) NULL,
                     age TINYINT UNSIGNED NULL,
                     hobby VARCHAR(255) NULL,
-                    phone VARCHAR(40) NULL,
+                    phone VARCHAR(255) NULL,
                     address TEXT NULL,
                     food VARCHAR(255) NULL,
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -122,6 +122,8 @@ public final class SchemaInitializer {
             }
             // Ensure default status on users is 'approved' (manual admin request flow)
             st.execute("ALTER TABLE users MODIFY COLUMN status ENUM('approved', 'pending') NOT NULL DEFAULT 'approved'");
+            // Widen phone column to accommodate AES-256-GCM ciphertext
+            st.execute("ALTER TABLE children MODIFY COLUMN phone VARCHAR(255) NULL");
         }
     }
 

@@ -1,6 +1,7 @@
 package com.samarpit.sabha.filter;
 
 import com.samarpit.sabha.infra.RedisClient;
+import com.samarpit.sabha.util.SecurityGuard;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -71,6 +72,8 @@ public class RateLimitFilter implements Filter {
         resp.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, limit - count)));
 
         if (count > limit) {
+            SecurityGuard.logSecurityEvent("rate_limit_exceeded", bucketName, clientIp,
+                    "Exceeded " + limit + "/min on " + path);
             resp.setStatus(429);
             resp.setHeader("Retry-After", String.valueOf(WINDOW_SECONDS));
             resp.setContentType("text/plain; charset=UTF-8");

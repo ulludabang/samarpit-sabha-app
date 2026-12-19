@@ -2,6 +2,7 @@ package com.samarpit.sabha.servlet;
 
 import com.samarpit.sabha.model.User;
 import com.samarpit.sabha.util.CsrfUtil;
+import com.samarpit.sabha.util.SecurityGuard;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,6 +24,11 @@ public abstract class BaseServlet extends HttpServlet {
     protected boolean verifyCsrf(HttpServletRequest req, HttpServletResponse resp, String redirectPath)
             throws IOException {
         if (!CsrfUtil.isValid(req)) {
+            User u = getCurrentUser(req);
+            SecurityGuard.logSecurityEvent("csrf_rejected",
+                    u != null ? u.getEmail() : "anonymous",
+                    req.getRemoteAddr(),
+                    "POST " + req.getRequestURI());
             setFlash(req, "Invalid or expired form token. Please try again.", "error");
             resp.sendRedirect(req.getContextPath() + redirectPath);
             return false;

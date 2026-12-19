@@ -29,6 +29,7 @@ x-app-common: &app-common
     GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/auth/google/callback}
+    PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-change-me-in-production-32-byte-secret}
     REDIS_HOST: redis
     REDIS_PORT: 6379
     RABBITMQ_API_URL: http://rabbitmq:15672

@@ -1,0 +1,75 @@
+name: Defense-in-Depth Security CI
+
+on:
+  push:
+    branches: [ main, java-jakarta-stack ]
+  pull_request:
+    branches: [ main, java-jakarta-stack ]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  build-and-verify:
+    name: Build WAR (JDK 17 + Ant)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Apache Ant & Build WAR
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ant
+          ant download-deps clean war
+
+  secret-scan:
+    name: Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast-semgrep:
+    name: SAST Static Analysis (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep OWASP & Java Rules
+        run: semgrep scan --config p/java --config p/owasp-top-ten --config p/secrets --error
+
+  sca-and-container-scan:
+    name: SCA & Container Scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t samarpit-sabha:ci .
+
+      - name: Run Trivy vulnerability scan (HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: samarpit-sabha:ci
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL

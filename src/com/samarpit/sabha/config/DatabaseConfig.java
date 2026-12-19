@@ -1,5 +1,6 @@
 package com.samarpit.sabha.config;
 
+import com.samarpit.sabha.util.FieldCryptoUtil;
 import jakarta.servlet.ServletContext;
 import java.io.IOException;
 import java.io.InputStream;
@@ -65,6 +66,9 @@ public final class DatabaseConfig {
         googleClientId = resolve("GOOGLE_CLIENT_ID", props.getProperty("google.client.id"), "").trim();
         googleClientSecret = resolve("GOOGLE_CLIENT_SECRET", props.getProperty("google.client.secret"), "").trim();
         googleRedirectUri = resolve("GOOGLE_REDIRECT_URI", props.getProperty("google.redirect.uri"), "").trim();
+
+        String piiKey = resolve("PII_ENCRYPTION_KEY", props.getProperty("pii.encryption.key"), "").trim();
+        FieldCryptoUtil.configureKey(piiKey);
 
         initialized = true;
     }

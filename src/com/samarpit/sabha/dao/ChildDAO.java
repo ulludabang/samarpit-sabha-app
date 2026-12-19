@@ -3,6 +3,7 @@ package com.samarpit.sabha.dao;
 import com.samarpit.sabha.config.DatabaseConfig;
 import com.samarpit.sabha.infra.RedisClient;
 import com.samarpit.sabha.model.Child;
+import com.samarpit.sabha.util.FieldCryptoUtil;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -19,13 +20,14 @@ public class ChildDAO {
 
     public List<Child> findAllWithStats(String searchQuery) throws SQLException {
         boolean hasSearch = searchQuery != null && !searchQuery.isBlank();
+        boolean sqlFilter = hasSearch && !FieldCryptoUtil.isEnabled();
         StringBuilder sql = new StringBuilder(
                 "SELECT c.id, c.name, c.cls, c.age, c.hobby, c.phone, c.address, c.food, "
                 + "COUNT(a.id) AS marked_count, "
                 + "COALESCE(SUM(CASE WHEN a.status = 1 THEN 1 ELSE 0 END), 0) AS present_count "
                 + "FROM children c "
                 + "LEFT JOIN attendance a ON a.child_id = c.id ");
-        if (hasSearch) {
+        if (sqlFilter) {
             sql.append("WHERE LOWER(CONCAT_WS(' ', c.name, c.cls, c.phone)) LIKE ? ");
         }
         sql.append("GROUP BY c.id, c.name, c.cls, c.age, c.hobby, c.phone, c.address, c.food ");
@@ -34,7 +36,7 @@ public class ChildDAO {
         List<Child> list = new ArrayList<>();
         try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-            if (hasSearch) {
+            if (sqlFilter) {
                 ps.setString(1, "%" + searchQuery.trim().toLowerCase() + "%");
             }
             try (ResultSet rs = ps.executeQuery()) {
@@ -42,6 +44,16 @@ public class ChildDAO {
                     list.add(mapRow(rs));
                 }
             }
+        }
+
+        // When AES-256-GCM PII encryption is active, filter decrypted records in memory
+        if (hasSearch && !sqlFilter) {
+            String term = searchQuery.trim().toLowerCase();
+            list.removeIf(c -> {
+                String hay = (c.getName() + " " + (c.getCls() != null ? c.getCls() : "")
+                        + " " + (c.getPhone() != null ? c.getPhone() : "")).toLowerCase();
+                return !hay.contains(term);
+            });
         }
         return list;
     }
@@ -161,8 +173,8 @@ public class ChildDAO {
             ps.setNull(3, Types.TINYINT);
         }
         setNullable(ps, 4, c.getHobby());
-        setNullable(ps, 5, c.getPhone());
-        setNullable(ps, 6, c.getAddress());
+        setNullable(ps, 5, FieldCryptoUtil.encrypt(c.getPhone()));
+        setNullable(ps, 6, FieldCryptoUtil.encrypt(c.getAddress()));
         setNullable(ps, 7, c.getFood());
     }
 
@@ -182,8 +194,8 @@ public class ChildDAO {
         int age = rs.getInt("age");
         c.setAge(rs.wasNull() ? null : age);
         c.setHobby(rs.getString("hobby"));
-        c.setPhone(rs.getString("phone"));
-        c.setAddress(rs.getString("address"));
+        c.setPhone(FieldCryptoUtil.decrypt(rs.getString("phone")));
+        c.setAddress(FieldCryptoUtil.decrypt(rs.getString("address")));
         c.setFood(rs.getString("food"));
         c.setMarkedCount(rs.getInt("marked_count"));
         c.setPresentCount(rs.getInt("present_count"));

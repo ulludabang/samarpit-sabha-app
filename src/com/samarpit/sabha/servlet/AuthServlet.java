@@ -5,6 +5,7 @@ import com.samarpit.sabha.dao.UserDAO;
 import com.samarpit.sabha.model.User;
 import com.samarpit.sabha.util.CsrfUtil;
 import com.samarpit.sabha.util.PasswordUtil;
+import com.samarpit.sabha.util.SecurityGuard;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -73,16 +74,36 @@ public class AuthServlet extends BaseServlet {
             return;
         }
 
+        String clientIp = resolveClientIp(req);
+        long lockMins = SecurityGuard.getLockoutMinutesRemaining(email, clientIp);
+        if (lockMins > 0) {
+            resp.setStatus(429);
+            req.setAttribute("authMode", "login");
+            req.setAttribute("errorMsg",
+                    "Too many failed login attempts. Account temporarily locked for " + lockMins + " minute(s).");
+            req.setAttribute("formEmail", email);
+            req.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(req, resp);
+            return;
+        }
+
         try {
             User user = userDAO.findByEmail(email);
             if (user == null || user.getPasswordHash() == null || !PasswordUtil.verifyPassword(password, user.getPasswordHash())) {
+                boolean lockedNow = SecurityGuard.recordLoginFailure(email, clientIp);
+                if (lockedNow) {
+                    logDAO.log(null, "Security Alert: Login lockout",
+                            "Email " + email.trim() + " locked for 15m from IP " + clientIp);
+                }
                 req.setAttribute("authMode", "login");
-                req.setAttribute("errorMsg", "Invalid email or password.");
+                req.setAttribute("errorMsg", lockedNow
+                        ? "Too many failed attempts. Please wait 15 minutes before trying again."
+                        : "Invalid email or password.");
                 req.setAttribute("formEmail", email);
                 req.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(req, resp);
                 return;
             }
 
+            SecurityGuard.clearLoginFailures(email, clientIp);
             establishSession(req, user);
             setFlash(req, "Signed in as " + user.getEmail(), "ok");
             resp.sendRedirect(req.getContextPath() + "/sabhas");
@@ -91,6 +112,14 @@ public class AuthServlet extends BaseServlet {
             req.setAttribute("errorMsg", "Database error: " + e.getMessage());
             req.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(req, resp);
         }
+    }
+
+    private String resolveClientIp(HttpServletRequest req) {
+        String xff = req.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        return req.getRemoteAddr();
     }
 
     private void handleRegister(HttpServletRequest req, HttpServletResponse resp)
