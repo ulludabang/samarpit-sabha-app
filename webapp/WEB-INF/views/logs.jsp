@@ -22,10 +22,19 @@
       <div class="page-head">
         <div>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <h1 class="page-title">Activity Audit Logs</h1>
+            <h1 class="page-title">${currentUser.admin ? 'Activity Audit Logs' : 'Sabha Updates'}</h1>
             <span class="chip">⏳ Rolling 24h</span>
           </div>
-          <p class="page-sub">Recent actions across the mandal • Logs automatically purge after 24 hours</p>
+          <p class="page-sub">
+            <c:choose>
+              <c:when test="${currentUser.admin}">
+                All recent mandal actions • Logs automatically purge after 24 hours
+              </c:when>
+              <c:otherwise>
+                Recent sabha schedule announcements &amp; updates • Rolling 24 hours
+              </c:otherwise>
+            </c:choose>
+          </p>
         </div>
         <div style="display:flex; gap:8px;">
           <a href="${pageContext.request.contextPath}/logs" class="btn ghost sm">↻ Refresh</a>
@@ -43,8 +52,10 @@
       <c:choose>
         <c:when test="${empty activityLogs}">
           <div class="card empty">
-            <h3>No activity logs recorded</h3>
-            <p class="meta">Actions such as creating sabhas, adding bhulkus, and marking attendance appear here.</p>
+            <h3>${currentUser.admin ? 'No activity logs recorded' : 'No recent sabha updates'}</h3>
+            <p class="meta">
+              ${currentUser.admin ? 'Actions such as creating sabhas, adding bhulkus, and marking attendance appear here.' : 'When admins schedule, update, or conclude a sabha, updates appear here.'}
+            </p>
           </div>
         </c:when>
         <c:otherwise>

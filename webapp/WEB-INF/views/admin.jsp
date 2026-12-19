@@ -56,7 +56,7 @@
           <c:choose>
             <c:when test="${empty pendingUsers}">
               <div class="empty" style="padding:28px 12px;">
-                <p class="meta" style="margin:0;">No pending allowance requests.<br>New sign-ups automatically appear here.</p>
+                <p class="meta" style="margin:0;">No pending admin requests.<br>When a viewer manually requests administrator access, it will appear here.</p>
               </div>
             </c:when>
             <c:otherwise>

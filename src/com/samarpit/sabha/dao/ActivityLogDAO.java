@@ -35,13 +35,31 @@ public class ActivityLogDAO {
     }
 
     public List<ActivityLog> findRecent24h() throws SQLException {
+        return queryLogs(
+                "SELECT id, action, user_email, user_name, details, created_at "
+                + "FROM activity_logs "
+                + "WHERE created_at >= NOW() - INTERVAL 24 HOUR "
+                + "ORDER BY created_at DESC, id DESC LIMIT 200"
+        );
+    }
+
+    public List<ActivityLog> findRecentSabhaUpdates24h() throws SQLException {
+        return queryLogs(
+                "SELECT id, action, user_email, user_name, details, created_at "
+                + "FROM activity_logs "
+                + "WHERE created_at >= NOW() - INTERVAL 24 HOUR "
+                + "AND (action LIKE 'Created new sabha:%' "
+                + "  OR action LIKE 'Updated sabha:%' "
+                + "  OR action LIKE 'Ended sabha:%' "
+                + "  OR action LIKE 'Deleted sabha:%') "
+                + "ORDER BY created_at DESC, id DESC LIMIT 200"
+        );
+    }
+
+    private List<ActivityLog> queryLogs(String sql) throws SQLException {
         List<ActivityLog> list = new ArrayList<>();
         try (Connection conn = DatabaseConfig.getConnection()) {
             purgeOlderThan24h(conn);
-            String sql = "SELECT id, action, user_email, user_name, details, created_at "
-                    + "FROM activity_logs "
-                    + "WHERE created_at >= NOW() - INTERVAL 24 HOUR "
-                    + "ORDER BY created_at DESC, id DESC LIMIT 200";
             try (PreparedStatement ps = conn.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

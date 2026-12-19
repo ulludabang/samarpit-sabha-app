@@ -8,6 +8,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Time;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,13 +16,13 @@ import java.util.List;
 public class SabhaDAO {
 
     public List<Sabha> findAllWithCounts() throws SQLException {
-        String sql = "SELECT s.id, s.sabha_date, s.topic, s.host, s.recap, s.ended, "
+        String sql = "SELECT s.id, s.sabha_date, s.sabha_time, s.topic, s.host, s.recap, s.ended, "
                 + "COUNT(a.id) AS marked_count, "
                 + "COALESCE(SUM(CASE WHEN a.status = 1 THEN 1 ELSE 0 END), 0) AS present_count "
                 + "FROM sabhas s "
                 + "LEFT JOIN attendance a ON a.sabha_id = s.id "
-                + "GROUP BY s.id, s.sabha_date, s.topic, s.host, s.recap, s.ended "
-                + "ORDER BY s.sabha_date ASC, s.id ASC";
+                + "GROUP BY s.id, s.sabha_date, s.sabha_time, s.topic, s.host, s.recap, s.ended "
+                + "ORDER BY s.sabha_date ASC, s.sabha_time ASC, s.id ASC";
         List<Sabha> list = new ArrayList<>();
         try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -34,7 +35,7 @@ public class SabhaDAO {
     }
 
     public Sabha findById(long id) throws SQLException {
-        String sql = "SELECT id, sabha_date, topic, host, recap, ended, 0 AS marked_count, 0 AS present_count "
+        String sql = "SELECT id, sabha_date, sabha_time, topic, host, recap, ended, 0 AS marked_count, 0 AS present_count "
                 + "FROM sabhas WHERE id = ?";
         try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -46,26 +47,36 @@ public class SabhaDAO {
     }
 
     public void create(Sabha s) throws SQLException {
-        String sql = "INSERT INTO sabhas (sabha_date, topic, host, recap, ended) VALUES (?, ?, ?, ?, 0)";
+        String sql = "INSERT INTO sabhas (sabha_date, sabha_time, topic, host, recap, ended) VALUES (?, ?, ?, ?, ?, 0)";
         try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setDate(1, Date.valueOf(s.getDate()));
-            ps.setString(2, s.getTopic().trim());
-            setNullable(ps, 3, s.getHost());
-            setNullable(ps, 4, s.getRecap());
+            if (s.getTime() != null) {
+                ps.setTime(2, Time.valueOf(s.getTime()));
+            } else {
+                ps.setNull(2, Types.TIME);
+            }
+            ps.setString(3, s.getTopic().trim());
+            setNullable(ps, 4, s.getHost());
+            setNullable(ps, 5, s.getRecap());
             ps.executeUpdate();
         }
     }
 
     public void update(Sabha s) throws SQLException {
-        String sql = "UPDATE sabhas SET sabha_date = ?, topic = ?, host = ?, recap = ? WHERE id = ?";
+        String sql = "UPDATE sabhas SET sabha_date = ?, sabha_time = ?, topic = ?, host = ?, recap = ? WHERE id = ?";
         try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setDate(1, Date.valueOf(s.getDate()));
-            ps.setString(2, s.getTopic().trim());
-            setNullable(ps, 3, s.getHost());
-            setNullable(ps, 4, s.getRecap());
-            ps.setLong(5, s.getId());
+            if (s.getTime() != null) {
+                ps.setTime(2, Time.valueOf(s.getTime()));
+            } else {
+                ps.setNull(2, Types.TIME);
+            }
+            ps.setString(3, s.getTopic().trim());
+            setNullable(ps, 4, s.getHost());
+            setNullable(ps, 5, s.getRecap());
+            ps.setLong(6, s.getId());
             ps.executeUpdate();
         }
     }
@@ -101,6 +112,8 @@ public class SabhaDAO {
         s.setId(rs.getLong("id"));
         Date d = rs.getDate("sabha_date");
         s.setDate(d != null ? d.toLocalDate() : null);
+        Time t = rs.getTime("sabha_time");
+        s.setTime(t != null ? t.toLocalTime() : null);
         s.setTopic(rs.getString("topic"));
         s.setHost(rs.getString("host"));
         s.setRecap(rs.getString("recap"));

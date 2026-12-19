@@ -110,10 +110,6 @@ public class AuthServlet extends BaseServlet {
 
         try {
             User user = userDAO.register(email, name, password);
-            if (!user.isAdmin()) {
-                logDAO.log(user, "Allowance Request Registered",
-                        "New user " + user.getName() + " (" + user.getEmail() + ") registered and was added to pending requests.");
-            }
             establishSession(req, user);
             setFlash(req, "Account created! Signed in as " + user.getEmail(), "ok");
             resp.sendRedirect(req.getContextPath() + "/sabhas");

@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
     avatar_url VARCHAR(512) NULL,
     name VARCHAR(150) NOT NULL,
     role ENUM('admin', 'viewer') NOT NULL DEFAULT 'viewer',
-    status ENUM('approved', 'pending') NOT NULL DEFAULT 'pending',
+    status ENUM('approved', 'pending') NOT NULL DEFAULT 'approved',
     request_note VARCHAR(500) NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS children (
 CREATE TABLE IF NOT EXISTS sabhas (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     sabha_date DATE NOT NULL,
+    sabha_time TIME NULL,
     topic VARCHAR(255) NOT NULL,
     host VARCHAR(150) NULL,
     recap TEXT NULL,
@@ -84,6 +85,20 @@ CREATE TABLE IF NOT EXISTS activity_logs (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     INDEX idx_activity_logs_created (created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Google Calendar Reminders tracking per user & sabha
+CREATE TABLE IF NOT EXISTS calendar_reminders (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    sabha_id BIGINT UNSIGNED NOT NULL,
+    google_event_id VARCHAR(255) NULL,
+    event_link VARCHAR(512) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_cal_user_sabha (user_id, sabha_id),
+    CONSTRAINT fk_cal_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cal_sabha FOREIGN KEY (sabha_id) REFERENCES sabhas(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Pre-seed Master Admin (password hash is also ensured/initialized at startup via jBCrypt)

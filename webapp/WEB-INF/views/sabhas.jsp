@@ -141,9 +141,10 @@
             <c:otherwise>
               <div class="bento-grid-2">
                 <c:forEach var="s" items="${upcomingSabhas}">
+                  <c:set var="remLink" value="${reminderLinks[s.id]}"/>
                   <article class="card">
                     <div class="row">
-                      <span class="date">📅 <c:out value="${s.formattedDate}"/></span>
+                      <span class="date">📅 <c:out value="${s.formattedDate}"/><c:if test="${not empty s.formattedTime}"> • <c:out value="${s.formattedTime}"/></c:if></span>
                       <span class="chip">Upcoming</span>
                     </div>
                     <div class="topic"><c:out value="${s.topic}"/></div>
@@ -151,6 +152,25 @@
                     <c:if test="${not empty s.recap}">
                       <p class="recap"><c:out value="${s.recap}"/></p>
                     </c:if>
+
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
+                      <c:choose>
+                        <c:when test="${remLink != null}">
+                          <a class="chip ok" style="text-decoration:none;" href="<c:out value='${empty remLink ? s.googleCalendarUrl : remLink}'/>" target="_blank" rel="noopener">✓ Reminder Set</a>
+                        </c:when>
+                        <c:otherwise>
+                          <form method="post" action="${pageContext.request.contextPath}/calendar/remind" class="inline-form">
+                            <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+                            <input type="hidden" name="sabhaId" value="${s.id}">
+                            <input type="hidden" name="page" value="up">
+                            <button type="submit" class="btn sm" title="Auto-add event with 1h popup &amp; 24h email reminders in Google Calendar">🔔 Google Reminder</button>
+                          </form>
+                        </c:otherwise>
+                      </c:choose>
+                      <a class="btn ghost sm" href="<c:out value='${s.googleCalendarUrl}'/>" target="_blank" rel="noopener" title="Open pre-filled event in Google Calendar">📅 Google Cal</a>
+                      <a class="btn ghost sm" href="${pageContext.request.contextPath}/calendar/ics?sabhaId=${s.id}" title="Download .ics invite with 1-day &amp; 1-hour reminders">⬇ .ics</a>
+                    </div>
+
                     <div class="row" style="margin-top:auto; padding-top:14px; gap:6px; flex-wrap:wrap;">
                       <span class="meta">
                         <c:choose>
@@ -166,6 +186,7 @@
                           <button type="button" class="btn ghost sm" data-act="editS"
                                   data-id="${s.id}"
                                   data-date="<c:out value='${s.dateIso}'/>"
+                                  data-time="<c:out value='${s.timeIso}'/>"
                                   data-topic="<c:out value='${s.topic}'/>"
                                   data-host="<c:out value='${s.host}'/>"
                                   data-recap="<c:out value='${s.recap}'/>">Edit</button>
@@ -200,6 +221,7 @@
             </c:when>
             <c:otherwise>
               <c:set var="curPct" value="${totalChildren > 0 ? (currentSabha.presentCount * 100) / totalChildren : 0}"/>
+              <c:set var="curRemLink" value="${reminderLinks[currentSabha.id]}"/>
               <section class="orange-frame" aria-label="Featured Current Sabha">
                 <div class="orange-frame-header">
                   <span>✨ Featured Current Sabha</span>
@@ -207,7 +229,7 @@
                 </div>
                 <div class="orange-frame-inner">
                   <div class="row" style="flex-wrap:wrap;">
-                    <span class="date">📅 <c:out value="${currentSabha.formattedDate}"/></span>
+                    <span class="date">📅 <c:out value="${currentSabha.formattedDate}"/><c:if test="${not empty currentSabha.formattedTime}"> • <c:out value="${currentSabha.formattedTime}"/></c:if></span>
                     <span class="chip">Vakta: <c:out value="${empty currentSabha.host ? 'Not assigned' : currentSabha.host}"/></span>
                   </div>
                   <h2 class="topic" style="font-size:28px; margin-top:12px;"><c:out value="${currentSabha.topic}"/></h2>
@@ -235,14 +257,33 @@
                   </div>
 
                   <div class="row" style="margin-top:18px; gap:8px; flex-wrap:wrap; justify-content:flex-start;">
-                    <a class="btn" href="${pageContext.request.contextPath}/attendance?sabhaId=${currentSabha.id}">✅ Mark Attendance</a>
+                    <c:choose>
+                      <c:when test="${curRemLink != null}">
+                        <a class="btn-approve" style="text-decoration:none; padding:10px 18px; font-size:14px;"
+                           href="<c:out value='${empty curRemLink ? currentSabha.googleCalendarUrl : curRemLink}'/>" target="_blank" rel="noopener">✓ Google Reminder Set</a>
+                      </c:when>
+                      <c:otherwise>
+                        <form method="post" action="${pageContext.request.contextPath}/calendar/remind" class="inline-form">
+                          <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+                          <input type="hidden" name="sabhaId" value="${currentSabha.id}">
+                          <input type="hidden" name="page" value="cur">
+                          <button type="submit" class="btn" title="Auto-add event with 1h popup &amp; 24h email reminders in Google Calendar">🔔 Remind in Google Calendar</button>
+                        </form>
+                      </c:otherwise>
+                    </c:choose>
+
+                    <a class="btn ghost" href="<c:out value='${currentSabha.googleCalendarUrl}'/>" target="_blank" rel="noopener">📅 Quick Add</a>
+                    <a class="btn ghost" href="${pageContext.request.contextPath}/calendar/ics?sabhaId=${currentSabha.id}">⬇ .ics</a>
+                    <a class="btn ghost" href="${pageContext.request.contextPath}/attendance?sabhaId=${currentSabha.id}">✅ Attendance</a>
+
                     <c:if test="${currentUser.admin}">
                       <button type="button" class="btn ghost" data-act="editS"
                               data-id="${currentSabha.id}"
                               data-date="<c:out value='${currentSabha.dateIso}'/>"
+                              data-time="<c:out value='${currentSabha.timeIso}'/>"
                               data-topic="<c:out value='${currentSabha.topic}'/>"
                               data-host="<c:out value='${currentSabha.host}'/>"
-                              data-recap="<c:out value='${currentSabha.recap}'/>">Edit Details</button>
+                              data-recap="<c:out value='${currentSabha.recap}'/>">Edit</button>
                       <form method="post" action="${pageContext.request.contextPath}/sabhas" class="inline-form"
                             data-confirm="End this sabha and move it to Past Sabhas? It cannot be edited afterwards.">
                         <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
@@ -270,8 +311,16 @@
         <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
         <input type="hidden" id="sabha-id" name="id" value="">
 
-        <label for="sabha-date">Date *</label>
-        <input id="sabha-date" name="date" type="date" required autofocus>
+        <div class="bento-grid-2" style="gap:10px;">
+          <div>
+            <label for="sabha-date">Date *</label>
+            <input id="sabha-date" name="date" type="date" required autofocus>
+          </div>
+          <div>
+            <label for="sabha-time">Start Time (IST)</label>
+            <input id="sabha-time" name="time" type="time">
+          </div>
+        </div>
 
         <label for="sabha-topic">Topic *</label>
         <input id="sabha-topic" name="topic" type="text" required autocomplete="off" placeholder="Sabha topic">

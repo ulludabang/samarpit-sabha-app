@@ -73,6 +73,7 @@
     const titleEl = document.getElementById('sabha-dialog-title');
     const idInput = document.getElementById('sabha-id');
     const dateInput = document.getElementById('sabha-date');
+    const timeInput = document.getElementById('sabha-time');
     const topicInput = document.getElementById('sabha-topic');
     const hostInput = document.getElementById('sabha-host');
     const recapInput = document.getElementById('sabha-recap');
@@ -85,6 +86,7 @@
         titleEl.textContent = 'Add New Sabha';
         idInput.value = '';
         dateInput.value = addBtn.dataset.today || '';
+        if (timeInput) timeInput.value = '17:00';
         topicInput.value = '';
         hostInput.value = '';
         recapInput.value = '';
@@ -98,6 +100,7 @@
         titleEl.textContent = 'Edit Sabha';
         idInput.value = editBtn.dataset.id || '';
         dateInput.value = editBtn.dataset.date || '';
+        if (timeInput) timeInput.value = editBtn.dataset.time || '';
         topicInput.value = editBtn.dataset.topic || '';
         hostInput.value = editBtn.dataset.host || '';
         recapInput.value = editBtn.dataset.recap || '';

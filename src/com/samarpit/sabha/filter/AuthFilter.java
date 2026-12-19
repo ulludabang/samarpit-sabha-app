@@ -55,7 +55,8 @@ public class AuthFilter implements Filter {
             }
         }
 
-        boolean isAuthRoute = "/login".equals(path) || "/register".equals(path)
+        boolean isLoginPage = "/login".equals(path) || "/register".equals(path);
+        boolean isPublicAuthRoute = isLoginPage
                 || "/auth/google".equals(path) || "/auth/google/callback".equals(path);
 
         User currentUser = null;
@@ -77,7 +78,7 @@ public class AuthFilter implements Filter {
                     req.setAttribute("pendingCount", 0);
                 }
             }
-            if (isAuthRoute && "GET".equalsIgnoreCase(req.getMethod())) {
+            if (isLoginPage && "GET".equalsIgnoreCase(req.getMethod())) {
                 resp.sendRedirect(ctx + "/sabhas");
                 return;
             }
@@ -85,7 +86,7 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        if (isAuthRoute || "/logout".equals(path)) {
+        if (isPublicAuthRoute || "/logout".equals(path)) {
             chain.doFilter(request, response);
             return;
         }

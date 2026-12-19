@@ -122,7 +122,7 @@ public class UserDAO {
         }
 
         String role = isMaster ? "admin" : "viewer";
-        String status = isMaster ? "approved" : "pending";
+        String status = "approved";
         String sql = "INSERT INTO users (email, password_hash, google_sub, avatar_url, name, role, status) "
                 + "VALUES (?, NULL, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConfig.getConnection();
@@ -166,7 +166,7 @@ public class UserDAO {
 
         boolean isMaster = emailNorm.equals(DatabaseConfig.getMasterAdminEmail());
         String role = isMaster ? "admin" : "viewer";
-        String status = isMaster ? "approved" : "pending";
+        String status = "approved";
 
         String sql = "INSERT INTO users (email, password_hash, name, role, status) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConfig.getConnection();

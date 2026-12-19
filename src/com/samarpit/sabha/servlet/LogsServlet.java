@@ -2,6 +2,7 @@ package com.samarpit.sabha.servlet;
 
 import com.samarpit.sabha.dao.ActivityLogDAO;
 import com.samarpit.sabha.model.ActivityLog;
+import com.samarpit.sabha.model.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,8 +18,10 @@ public class LogsServlet extends BaseServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        User current = getCurrentUser(req);
+        boolean isAdmin = current != null && current.isAdmin();
         try {
-            List<ActivityLog> logs = logDAO.findRecent24h();
+            List<ActivityLog> logs = isAdmin ? logDAO.findRecent24h() : logDAO.findRecentSabhaUpdates24h();
             req.setAttribute("activeTab", "logs");
             req.setAttribute("activityLogs", logs);
             req.getRequestDispatcher("/WEB-INF/views/logs.jsp").forward(req, resp);
