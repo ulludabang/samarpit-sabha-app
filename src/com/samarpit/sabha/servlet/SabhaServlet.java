@@ -4,8 +4,11 @@ import com.samarpit.sabha.dao.ActivityLogDAO;
 import com.samarpit.sabha.dao.CalendarReminderDAO;
 import com.samarpit.sabha.dao.ChildDAO;
 import com.samarpit.sabha.dao.SabhaDAO;
+import com.samarpit.sabha.infra.EventBusClient;
+import com.samarpit.sabha.infra.S3StorageService;
 import com.samarpit.sabha.model.Sabha;
 import com.samarpit.sabha.model.User;
+import com.samarpit.sabha.util.GoogleCalendarService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -164,10 +167,14 @@ public class SabhaServlet extends BaseServlet {
             }
             s.setId(id);
             sabhaDAO.update(s);
+            S3StorageService.uploadTextAsync("sabhas/sabha-" + s.getId() + ".ics",
+                    "text/calendar; charset=UTF-8", GoogleCalendarService.buildIcsContent(s));
+            EventBusClient.publishAsync("sabha.updated", actor.getEmail(), s.getTopic());
             logDAO.log(actor, "Updated sabha: '" + s.getTopic() + "'", "Date: " + s.getDateIso() + timeLabel);
             setFlash(req, "Sabha updated", "ok");
         } else {
             sabhaDAO.create(s);
+            EventBusClient.publishAsync("sabha.created", actor.getEmail(), s.getTopic());
             String vakta = (host != null && !host.isBlank()) ? host.trim() : "Not assigned";
             logDAO.log(actor, "Created new sabha: '" + s.getTopic() + "'",
                     "Date: " + s.getDateIso() + timeLabel + ", Vakta: " + vakta);
@@ -183,6 +190,7 @@ public class SabhaServlet extends BaseServlet {
             Sabha s = sabhaDAO.findById(id);
             if (s != null) {
                 sabhaDAO.endSabha(id);
+                EventBusClient.publishAsync("sabha.ended", actor.getEmail(), s.getTopic());
                 logDAO.log(actor, "Ended sabha: '" + s.getTopic() + "'",
                         "Sabha marked as completed and moved to Past Sabhas.");
                 setFlash(req, "Sabha ended and moved to Past Sabhas", "ok");

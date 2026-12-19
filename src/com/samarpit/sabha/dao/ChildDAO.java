@@ -1,17 +1,21 @@
 package com.samarpit.sabha.dao;
 
 import com.samarpit.sabha.config.DatabaseConfig;
+import com.samarpit.sabha.infra.RedisClient;
 import com.samarpit.sabha.model.Child;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class ChildDAO {
+    private static final String REDIS_COUNT_KEY = "sabha:children:count";
 
     public List<Child> findAllWithStats(String searchQuery) throws SQLException {
         boolean hasSearch = searchQuery != null && !searchQuery.isBlank();
@@ -55,12 +59,49 @@ public class ChildDAO {
         return names;
     }
 
+    public List<Child> findByIdsWithStats(List<Long> ids) throws SQLException {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        String sql = "SELECT c.id, c.name, c.cls, c.age, c.hobby, c.phone, c.address, c.food, "
+                + "COUNT(a.id) AS marked_count, "
+                + "COALESCE(SUM(CASE WHEN a.status = 1 THEN 1 ELSE 0 END), 0) AS present_count "
+                + "FROM children c "
+                + "LEFT JOIN attendance a ON a.child_id = c.id "
+                + "WHERE c.id IN (" + placeholders + ") "
+                + "GROUP BY c.id, c.name, c.cls, c.age, c.hobby, c.phone, c.address, c.food "
+                + "ORDER BY c.name ASC";
+        List<Child> list = new ArrayList<>();
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < ids.size(); i++) {
+                ps.setLong(i + 1, ids.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
     public int countAll() throws SQLException {
+        String cached = RedisClient.get(REDIS_COUNT_KEY);
+        if (cached != null) {
+            try {
+                return Integer.parseInt(cached.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
         String sql = "SELECT COUNT(*) FROM children";
         try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            return rs.next() ? rs.getInt(1) : 0;
+            int count = rs.next() ? rs.getInt(1) : 0;
+            RedisClient.setEx(REDIS_COUNT_KEY, 60, String.valueOf(count));
+            return count;
         }
     }
 
@@ -79,10 +120,16 @@ public class ChildDAO {
     public void create(Child c) throws SQLException {
         String sql = "INSERT INTO children (name, cls, age, hobby, phone, address, food) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConfig.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bindFields(ps, c);
             ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    c.setId(keys.getLong(1));
+                }
+            }
         }
+        RedisClient.del(REDIS_COUNT_KEY);
     }
 
     public void update(Child c) throws SQLException {
@@ -102,6 +149,7 @@ public class ChildDAO {
             ps.setLong(1, id);
             ps.executeUpdate();
         }
+        RedisClient.del(REDIS_COUNT_KEY);
     }
 
     private void bindFields(PreparedStatement ps, Child c) throws SQLException {

@@ -2,6 +2,8 @@ package com.samarpit.sabha.servlet;
 
 import com.samarpit.sabha.dao.ActivityLogDAO;
 import com.samarpit.sabha.dao.ChildDAO;
+import com.samarpit.sabha.infra.EventBusClient;
+import com.samarpit.sabha.infra.SearchIndexClient;
 import com.samarpit.sabha.model.Child;
 import com.samarpit.sabha.model.User;
 import jakarta.servlet.ServletException;
@@ -22,7 +24,15 @@ public class BhulkuServlet extends BaseServlet {
             throws ServletException, IOException {
         String q = req.getParameter("q");
         try {
-            List<Child> children = childDAO.findAllWithStats(q);
+            List<Child> children;
+            if (q != null && !q.isBlank() && SearchIndexClient.isEnabled()) {
+                List<Long> matchedIds = SearchIndexClient.searchChildIds(q);
+                children = (matchedIds != null)
+                        ? childDAO.findByIdsWithStats(matchedIds)
+                        : childDAO.findAllWithStats(q);
+            } else {
+                children = childDAO.findAllWithStats(q);
+            }
             int totalChildren = childDAO.countAll();
 
             req.setAttribute("activeTab", "kids");
@@ -93,10 +103,14 @@ public class BhulkuServlet extends BaseServlet {
         if (id != null) {
             c.setId(id);
             childDAO.update(c);
+            SearchIndexClient.indexChildAsync(c);
+            EventBusClient.publishAsync("bhulku.updated", actor.getEmail(), c.getName());
             logDAO.log(actor, "Updated bhulku record: '" + c.getName() + "'", clsDetail);
             setFlash(req, "Bhulku updated", "ok");
         } else {
             childDAO.create(c);
+            SearchIndexClient.indexChildAsync(c);
+            EventBusClient.publishAsync("bhulku.created", actor.getEmail(), c.getName());
             logDAO.log(actor, "Added new bhulku: '" + c.getName() + "'", clsDetail);
             setFlash(req, "Bhulku added", "ok");
         }
@@ -110,6 +124,8 @@ public class BhulkuServlet extends BaseServlet {
             Child existing = childDAO.findById(id);
             String childName = existing != null ? existing.getName() : "bhulku";
             childDAO.delete(id);
+            SearchIndexClient.deleteChildAsync(id);
+            EventBusClient.publishAsync("bhulku.deleted", actor.getEmail(), childName);
             logDAO.log(actor, "Deleted bhulku: '" + childName + "'", "");
             setFlash(req, "Bhulku removed", "ok");
         }

@@ -2,6 +2,9 @@ package com.samarpit.sabha.config;
 
 import com.mysql.cj.jdbc.AbandonedConnectionCleanupThread;
 import com.samarpit.sabha.dao.UserDAO;
+import com.samarpit.sabha.infra.EventBusClient;
+import com.samarpit.sabha.infra.S3StorageService;
+import com.samarpit.sabha.infra.SearchIndexClient;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
@@ -32,6 +35,10 @@ public class AppContextListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent sce) {
+        EventBusClient.shutdown();
+        SearchIndexClient.shutdown();
+        S3StorageService.shutdown();
+
         ClassLoader cl = Thread.currentThread().getContextClassLoader();
         Enumeration<Driver> drivers = DriverManager.getDrivers();
         while (drivers.hasMoreElements()) {
