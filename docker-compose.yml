@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: samarpit-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-SamarpitRoot@123}
+      MYSQL_DATABASE: samarpit_sabha
+      MYSQL_USER: ${DB_USER:-sabha_user}
+      MYSQL_PASSWORD: ${DB_PASS:-SabhaPass@123}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-SamarpitRoot@123}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    container_name: samarpit-sabha-tomcat
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/samarpit_sabha?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
+      DB_USER: ${DB_USER:-sabha_user}
+      DB_PASS: ${DB_PASS:-SabhaPass@123}
+      MASTER_ADMIN_EMAIL: ${MASTER_ADMIN_EMAIL:-ulludabang@gmail.com}
+      MASTER_ADMIN_PASSWORD: ${MASTER_ADMIN_PASSWORD:-Admin@123}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/auth/google/callback}
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql_data:

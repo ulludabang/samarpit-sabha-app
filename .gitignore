@@ -1,15 +1,19 @@
-# Environment and secrets
-.env
-.env.local
-.env.*.local
+# Build artifacts
+build/
+dist/
+lib/*.jar
+lib-compile/
 
-# Operating System Files
+# Local DB credentials override
+webapp/WEB-INF/db.local.properties
+
+# IDE & OS files
 .DS_Store
 Thumbs.db
-
-# Editor directories
-.vscode/
+*.iml
 .idea/
-
-# Vercel deployment folder
-.vercel
+.vscode/
+.settings/
+.classpath
+.project
+*.log

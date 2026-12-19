@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: samarpit-sabha-app
+    runtime: docker
+    branch: java-jakarta-stack
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: defaultdb
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: DB_SSL_MODE
+        value: REQUIRED
+      - key: MASTER_ADMIN_EMAIL
+        value: ulludabang@gmail.com
+      - key: MASTER_ADMIN_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

@@ -1,0 +1,8 @@
+.git
+.gitignore
+build/
+dist/
+lib/
+lib-compile/
+webapp/WEB-INF/db.local.properties
+*.log

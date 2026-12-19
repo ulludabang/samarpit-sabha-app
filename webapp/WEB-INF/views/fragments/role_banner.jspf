@@ -1,0 +1,24 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:if test="${not empty currentUser and not currentUser.admin}">
+  <c:choose>
+    <c:when test="${currentUser.pending}">
+      <div class="readonly-banner pending">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;">
+          <span style="font-size:18px;">⏳</span>
+          <span><strong>Admin Allowance Request Pending:</strong> Your request to become an admin has been sent to the admins and is awaiting approval.</span>
+        </div>
+        <button type="button" class="btn sm ghost" data-open-dialog="req-admin-dialog" style="white-space:nowrap;">View Request</button>
+      </div>
+    </c:when>
+    <c:otherwise>
+      <div class="readonly-banner">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;">
+          <span style="font-size:18px;">👁️</span>
+          <span><strong>View-Only Mode:</strong> You can explore all records. Need to add sabhas or mark attendance?</span>
+        </div>
+        <button type="button" class="btn sm" data-open-dialog="req-admin-dialog" style="white-space:nowrap;">Request Admin Access</button>
+      </div>
+    </c:otherwise>
+  </c:choose>
+</c:if>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="samarpit-sabha-app" default="war" basedir=".">
+    <description>
+        SAMARPIT IRANIWADI - Sabha &amp; Bhulku Register
+        Java 17+ / Jakarta Servlets &amp; JSP / JDBC / MySQL 8.0 / jBCrypt / JSTL / Tomcat 10.1
+    </description>
+
+    <property environment="env"/>
+    <property file="build.properties"/>
+
+    <!-- Prefer CATALINA_HOME environment variable if set -->
+    <condition property="resolved.tomcat.home" value="${env.CATALINA_HOME}" else="${tomcat.home}">
+        <isset property="env.CATALINA_HOME"/>
+    </condition>
+
+    <path id="compile.classpath">
+        <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        <fileset dir="${lib.compile.dir}" includes="**/*.jar" erroronmissingdir="false"/>
+        <fileset dir="${resolved.tomcat.home}/lib" includes="servlet-api.jar,jsp-api.jar,el-api.jar" erroronmissingdir="false"/>
+    </path>
+
+    <target name="init" description="Create build output directories">
+        <mkdir dir="${lib.dir}"/>
+        <mkdir dir="${lib.compile.dir}"/>
+        <mkdir dir="${classes.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+    </target>
+
+    <target name="download-deps" depends="init" description="Download runtime and compile-time JAR dependencies from Maven Central">
+        <get src="https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar"
+             dest="${lib.dir}/mysql-connector-j-8.4.0.jar" skipexisting="true" usetimestamp="true"/>
+        <get src="https://repo1.maven.org/maven2/org/mindrot/jbcrypt/0.4/jbcrypt-0.4.jar"
+             dest="${lib.dir}/jbcrypt-0.4.jar" skipexisting="true" usetimestamp="true"/>
+        <get src="https://repo1.maven.org/maven2/jakarta/servlet/jsp/jstl/jakarta.servlet.jsp.jstl-api/3.0.0/jakarta.servlet.jsp.jstl-api-3.0.0.jar"
+             dest="${lib.dir}/jakarta.servlet.jsp.jstl-api-3.0.0.jar" skipexisting="true" usetimestamp="true"/>
+        <get src="https://repo1.maven.org/maven2/org/glassfish/web/jakarta.servlet.jsp.jstl/3.0.1/jakarta.servlet.jsp.jstl-3.0.1.jar"
+             dest="${lib.dir}/jakarta.servlet.jsp.jstl-3.0.1.jar" skipexisting="true" usetimestamp="true"/>
+        <get src="https://repo1.maven.org/maven2/jakarta/servlet/jakarta.servlet-api/6.0.0/jakarta.servlet-api-6.0.0.jar"
+             dest="${lib.compile.dir}/jakarta.servlet-api-6.0.0.jar" skipexisting="true" usetimestamp="true"/>
+    </target>
+
+    <target name="compile" depends="init" description="Compile Java source files targeting Java 17+">
+        <javac srcdir="${src.dir}"
+               destdir="${classes.dir}"
+               release="${java.release}"
+               encoding="UTF-8"
+               includeantruntime="false"
+               debug="true">
+            <classpath refid="compile.classpath"/>
+        </javac>
+        <copy todir="${classes.dir}">
+            <fileset dir="${src.dir}" excludes="**/*.java"/>
+        </copy>
+    </target>
+
+    <target name="war" depends="compile" description="Package deployable WAR archive">
+        <war destfile="${dist.dir}/${app.name}.war" webxml="${webapp.dir}/WEB-INF/web.xml">
+            <fileset dir="${webapp.dir}">
+                <exclude name="WEB-INF/web.xml"/>
+            </fileset>
+            <lib dir="${lib.dir}" includes="*.jar"/>
+            <classes dir="${classes.dir}"/>
+        </war>
+        <echo message="Built WAR: ${dist.dir}/${app.name}.war"/>
+    </target>
+
+    <target name="deploy" depends="war" description="Deploy WAR to local Apache Tomcat 10.1 webapps directory">
+        <delete dir="${resolved.tomcat.home}/webapps/${app.name}" failonerror="false"/>
+        <copy file="${dist.dir}/${app.name}.war" tofile="${resolved.tomcat.home}/webapps/${app.name}.war" overwrite="true"/>
+        <echo message="Deployed to ${resolved.tomcat.home}/webapps/${app.name}.war"/>
+    </target>
+
+    <target name="clean" description="Remove build and dist artifacts">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+</project>

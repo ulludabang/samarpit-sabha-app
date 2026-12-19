@@ -1,0 +1,20 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<nav class="tabs" aria-label="Sections">
+  <a href="${pageContext.request.contextPath}/sabhas" <c:if test="${activeTab == 'sabha'}">aria-current="page"</c:if>>
+    <span style="font-size:18px;">📅</span>
+    <span>Sabha</span>
+  </a>
+  <a href="${pageContext.request.contextPath}/attendance" <c:if test="${activeTab == 'att'}">aria-current="page"</c:if>>
+    <span style="font-size:18px;">✅</span>
+    <span>Attendance</span>
+  </a>
+  <a href="${pageContext.request.contextPath}/bhulku" <c:if test="${activeTab == 'kids'}">aria-current="page"</c:if>>
+    <span style="font-size:18px;">🧒</span>
+    <span>Bhulku</span>
+  </a>
+  <a href="${pageContext.request.contextPath}/logs" <c:if test="${activeTab == 'logs'}">aria-current="page"</c:if>>
+    <span style="font-size:18px;">📋</span>
+    <span>Logs</span>
+  </a>
+</nav>

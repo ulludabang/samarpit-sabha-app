@@ -1,0 +1,99 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<div id="toast-container" aria-live="polite">
+  <c:if test="${not empty flashMsg}">
+    <div class="toast ${flashType}">
+      <span><c:out value="${flashMsg}"/></span>
+    </div>
+  </c:if>
+</div>
+
+<header class="hero">
+  <div class="hero-top">
+    <div>
+      <h1>SAMARPIT IRANIWADI</h1>
+      <p class="sub">Bhulku records, attendance and sabha schedule</p>
+    </div>
+    <c:if test="${not empty currentUser}">
+      <div class="auth-header">
+        <div class="user-badge" title="<c:out value='${currentUser.email}'/>">
+          <c:choose>
+            <c:when test="${not empty currentUser.avatarUrl}">
+              <img src="<c:out value='${currentUser.avatarUrl}'/>" alt="<c:out value='${currentUser.name}'/>" class="user-avatar" referrerpolicy="no-referrer">
+            </c:when>
+            <c:otherwise>
+              <span class="user-avatar-initial"><c:out value="${currentUser.initial}"/></span>
+            </c:otherwise>
+          </c:choose>
+          <span><c:out value="${currentUser.name}"/></span>
+          <span class="badge-role ${currentUser.admin ? 'admin' : 'viewer'}">
+            ${currentUser.admin ? 'Admin' : 'Viewer'}
+          </span>
+        </div>
+
+        <c:choose>
+          <c:when test="${currentUser.admin}">
+            <a href="${pageContext.request.contextPath}/admin" class="btn ghost sm" title="Admin &amp; Allowance Requests">
+              🛡️ Admin
+              <c:if test="${pendingCount > 0}">
+                <span class="chip" style="padding:1px 6px;font-size:11px;margin-left:2px;">${pendingCount}</span>
+              </c:if>
+            </a>
+          </c:when>
+          <c:when test="${currentUser.pending}">
+            <button type="button" class="btn ghost sm" data-open-dialog="req-admin-dialog" title="Request pending approval">⏳ Pending</button>
+          </c:when>
+          <c:otherwise>
+            <button type="button" class="btn ghost sm" data-open-dialog="req-admin-dialog" title="Request administrator permissions">Request Admin</button>
+          </c:otherwise>
+        </c:choose>
+
+        <form method="post" action="${pageContext.request.contextPath}/logout" class="inline-form">
+          <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+          <button type="submit" class="btn ghost sm" title="Sign Out">Logout</button>
+        </form>
+      </div>
+    </c:if>
+  </div>
+  <c:if test="${not empty currentUser}">
+    <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between;">
+      <span class="chip-status" title="Connected to MySQL 8.0 via JDBC on Apache Tomcat 10.1">● MySQL Connected</span>
+    </div>
+  </c:if>
+</header>
+
+<c:if test="${not empty currentUser and not currentUser.admin}">
+  <dialog id="req-admin-dialog" closedby="any" aria-labelledby="req-admin-title">
+    <form method="post" action="${pageContext.request.contextPath}/admin">
+      <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+      <input type="hidden" name="action" value="request-admin">
+      <input type="hidden" name="returnTo" value="<c:out value='${pageContext.request.servletPath}'/>">
+      <div style="font-size: 36px; margin-bottom: 6px;">🛡️</div>
+      <h1 id="req-admin-title" class="dialog-title">Request Administrator Access</h1>
+      <p class="meta" style="margin-bottom: 14px; line-height: 1.5;">
+        <c:choose>
+          <c:when test="${currentUser.pending}">
+            You already have an active request awaiting admin approval. You can update your note below.
+          </c:when>
+          <c:otherwise>
+            Submit a request to become an Administrator for <strong>SAMARPIT IRANIWADI</strong>.
+          </c:otherwise>
+        </c:choose>
+      </p>
+      <div class="card" style="padding: 10px 14px; margin-bottom: 14px; background: var(--soft);">
+        <div style="font-size: 12px; color: var(--mute);">Your Account:</div>
+        <div style="font-weight: 600; font-size: 15px;"><c:out value="${currentUser.name}"/> (<c:out value="${currentUser.email}"/>)</div>
+        <div style="font-size: 12px; margin-top: 4px; color: var(--accent-text);">
+          Current status: <strong>${currentUser.pending ? 'Pending Approval' : 'Viewer (Read-Only)'}</strong>
+        </div>
+      </div>
+      <label for="req_note">Optional Note / Role in Mandal</label>
+      <input id="req_note" name="note" type="text" value="<c:out value='${currentUser.requestNote}'/>"
+             placeholder="e.g. Volunteer / Sabha Coordinator" autocomplete="off" autofocus>
+      <div class="row" style="margin-top: 20px;">
+        <button type="button" class="btn ghost" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn">${currentUser.pending ? 'Update Request' : 'Send Request to Admins'}</button>
+      </div>
+    </form>
+  </dialog>
+</c:if>
