@@ -114,6 +114,15 @@ public class LiveAppE2ETest {
             String loc = resp.headers().firstValue("Location").orElse("");
             assertTrue(loc.endsWith("/login"), "Expected redirect to /login for " + route + " but got " + loc);
         }
+
+        // Public legal pages required for Google OAuth Verification must be accessible without login
+        HttpResponse<String> privacy = get(anonClient, "/privacy");
+        assertEquals(200, privacy.statusCode(), "/privacy must be publicly accessible without login");
+        assertTrue(privacy.body().contains("Google API Services User Data Policy"));
+
+        HttpResponse<String> terms = get(anonClient, "/terms");
+        assertEquals(200, terms.statusCode(), "/terms must be publicly accessible without login");
+        assertTrue(terms.body().contains("Terms of Service"));
     }
 
     @Test

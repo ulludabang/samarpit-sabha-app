@@ -76,7 +76,8 @@ public class AuthFilter implements Filter {
 
         boolean isLoginPage = "/login".equals(path) || "/register".equals(path);
         boolean isPublicAuthRoute = isLoginPage
-                || "/auth/google".equals(path) || "/auth/google/callback".equals(path);
+                || "/auth/google".equals(path) || "/auth/google/callback".equals(path)
+                || "/privacy".equals(path) || "/terms".equals(path);
 
         User currentUser = null;
         Object userIdObj = session.getAttribute("userId");

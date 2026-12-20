@@ -122,6 +122,11 @@
           <p class="meta" style="margin: 16px 0 0; text-align: center; font-size: 12px;">
             🔒 Protected with jBCrypt, Google OAuth 2.0 &amp; CSRF Tokens
           </p>
+          <p class="meta" style="margin: 8px 0 0; text-align: center; font-size: 12px;">
+            <a href="${pageContext.request.contextPath}/privacy" style="color: var(--orange); text-decoration: none; font-weight: 600;">Privacy Policy</a>
+            &nbsp;·&nbsp;
+            <a href="${pageContext.request.contextPath}/terms" style="color: var(--orange); text-decoration: none; font-weight: 600;">Terms of Service</a>
+          </p>
         </div>
       </div>
     </section>
