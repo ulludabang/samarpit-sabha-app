@@ -1482,6 +1482,55 @@ dialog h1.dialog-title {
   margin-bottom: 6px;
 }
 
+/* Google Calendar Auto-Sync Liquid Glass Banner */
+.cal-sync-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(255, 102, 0, 0.14), rgba(255, 255, 255, 0.06));
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 140, 56, 0.32);
+  box-shadow: var(--glass-rim), 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.cal-sync-banner.synced {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(255, 255, 255, 0.05));
+  border-color: rgba(52, 211, 153, 0.34);
+}
+
+.cal-sync-copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.cal-sync-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.cal-sync-title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.cal-sync-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .sr {
   position: absolute;
   width: 1px;

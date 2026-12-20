@@ -1,26 +1,39 @@
 package com.samarpit.sabha.util;
 
+import com.samarpit.sabha.config.DatabaseConfig;
+import com.samarpit.sabha.dao.CalendarReminderDAO;
+import com.samarpit.sabha.dao.SabhaDAO;
+import com.samarpit.sabha.dao.UserDAO;
 import com.samarpit.sabha.model.Sabha;
+import com.samarpit.sabha.model.User;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * Integrates with Google Calendar API v3 (creating Sabha events with popup + email reminders)
- * and generates RFC 5545 .ics calendar invites with built-in VALARM reminders.
+ * Full Google Calendar API v3 integration:
+ * - Creates, updates, and deletes Sabha events with 1-hour popup & 24-hour email reminders
+ * - Refreshes AES-256-GCM encrypted offline tokens to auto-sync new/updated Sabhas to all subscribed viewers
+ * - Generates RFC 5545 .ics calendar invites with built-in VALARM reminders
  */
 public final class GoogleCalendarService {
     private static final String CALENDAR_EVENTS_URL =
             "https://www.googleapis.com/calendar/v3/calendars/primary/events";
+    private static final String GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter RFC3339 = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
     private static final DateTimeFormatter ICS_LOCAL = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
@@ -29,6 +42,12 @@ public final class GoogleCalendarService {
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
+
+    private static final ExecutorService SYNC_POOL = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "sabha-gcal-sync");
+        t.setDaemon(true);
+        return t;
+    });
 
     public record CalendarEventResult(
             boolean success,
@@ -41,8 +60,185 @@ public final class GoogleCalendarService {
     private GoogleCalendarService() {
     }
 
+    public static String refreshAccessToken(String refreshToken) throws IOException, InterruptedException {
+        if (refreshToken == null || refreshToken.isBlank() || !DatabaseConfig.isGoogleOAuthConfigured()) {
+            return null;
+        }
+        String form = "client_id=" + enc(DatabaseConfig.getGoogleClientId())
+                + "&client_secret=" + enc(DatabaseConfig.getGoogleClientSecret())
+                + "&refresh_token=" + enc(refreshToken)
+                + "&grant_type=refresh_token";
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(GOOGLE_TOKEN_URL))
+                .timeout(Duration.ofSeconds(12))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form))
+                .build();
+        HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            return null;
+        }
+        Map<String, String> parsed = SimpleJson.parseFlatObject(resp.body());
+        return parsed.get("access_token");
+    }
+
     public static CalendarEventResult createSabhaReminder(String accessToken, Sabha sabha)
             throws IOException, InterruptedException {
+        return upsertSabhaReminder(accessToken, sabha, null);
+    }
+
+    public static CalendarEventResult upsertSabhaReminder(String accessToken, Sabha sabha, String existingEventId)
+            throws IOException, InterruptedException {
+        String payload = buildEventJson(sabha);
+        boolean isUpdate = existingEventId != null && !existingEventId.isBlank();
+        String url = isUpdate
+                ? CALENDAR_EVENTS_URL + "/" + enc(existingEventId)
+                : CALENDAR_EVENTS_URL;
+
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(15))
+                .header("Authorization", "Bearer " + accessToken)
+                .header("Content-Type", "application/json; charset=UTF-8");
+
+        HttpRequest req = isUpdate
+                ? builder.method("PATCH", HttpRequest.BodyPublishers.ofString(payload)).build()
+                : builder.POST(HttpRequest.BodyPublishers.ofString(payload)).build();
+
+        HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+
+        // If the user manually deleted the event in Google Calendar, re-create cleanly via POST
+        if (isUpdate && (resp.statusCode() == 404 || resp.statusCode() == 410)) {
+            return upsertSabhaReminder(accessToken, sabha, null);
+        }
+        if (resp.statusCode() == 401) {
+            return new CalendarEventResult(false, null, null, "Google Calendar permission expired.", true);
+        }
+        if (resp.statusCode() == 403) {
+            String body = resp.body() != null ? resp.body() : "";
+            if (body.contains("accessNotConfigured") || body.contains("Calendar API has not been used")) {
+                return new CalendarEventResult(false, null, null,
+                        "Google Calendar API is not enabled in Google Cloud Console yet.",
+                        false);
+            }
+            return new CalendarEventResult(false, null, null,
+                    "Google Calendar access was not granted. Please reconnect with Calendar permission.",
+                    true);
+        }
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            return new CalendarEventResult(false, null, null,
+                    "Could not sync Google Calendar reminder (HTTP " + resp.statusCode() + ").",
+                    false);
+        }
+
+        Map<String, String> parsed = SimpleJson.parseFlatObject(resp.body());
+        return new CalendarEventResult(true, parsed.get("id"), parsed.get("htmlLink"), null, false);
+    }
+
+    public static void deleteSabhaEvent(String accessToken, String googleEventId) {
+        if (accessToken == null || accessToken.isBlank() || googleEventId == null || googleEventId.isBlank()) {
+            return;
+        }
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(CALENDAR_EVENTS_URL + "/" + enc(googleEventId)))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .DELETE()
+                    .build();
+            HTTP.send(req, HttpResponse.BodyHandlers.discarding());
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Syncs all current & upcoming Sabhas to a single user's Google Calendar using an active access token.
+     */
+    public static int syncAllActiveSabhasForUser(User user, String accessToken) {
+        if (user == null || accessToken == null || accessToken.isBlank()) {
+            return 0;
+        }
+        SabhaDAO sabhaDAO = new SabhaDAO();
+        CalendarReminderDAO reminderDAO = new CalendarReminderDAO();
+        int synced = 0;
+        try {
+            List<Sabha> all = sabhaDAO.findAllWithCounts();
+            for (Sabha s : all) {
+                if (s.isPast()) continue;
+                String existingId = reminderDAO.findEventId(user.getId(), s.getId());
+                CalendarEventResult res = upsertSabhaReminder(accessToken, s, existingId);
+                if (res.success()) {
+                    reminderDAO.saveReminder(user.getId(), s.getId(), res.eventId(), res.htmlLink());
+                    synced++;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return synced;
+    }
+
+    /**
+     * Asynchronously pushes a newly created or updated Sabha into EVERY opted-in viewer/admin's Google Calendar.
+     */
+    public static void syncSabhaToSubscribersAsync(Sabha sabha) {
+        if (sabha == null || sabha.getId() <= 0 || sabha.isPast() || !DatabaseConfig.isGoogleOAuthConfigured()) {
+            return;
+        }
+        SYNC_POOL.submit(() -> {
+            UserDAO userDAO = new UserDAO();
+            CalendarReminderDAO reminderDAO = new CalendarReminderDAO();
+            try {
+                List<User> subscribers = userDAO.findCalendarSubscribers();
+                for (User u : subscribers) {
+                    String refreshToken = u.getGoogleRefreshToken();
+                    if (refreshToken == null || refreshToken.isBlank() || refreshToken.startsWith("[")) {
+                        continue;
+                    }
+                    String accessToken = refreshAccessToken(refreshToken);
+                    if (accessToken == null || accessToken.isBlank()) {
+                        continue;
+                    }
+                    String existingEventId = reminderDAO.findEventId(u.getId(), sabha.getId());
+                    CalendarEventResult res = upsertSabhaReminder(accessToken, sabha, existingEventId);
+                    if (res.success()) {
+                        reminderDAO.saveReminder(u.getId(), sabha.getId(), res.eventId(), res.htmlLink());
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    /**
+     * Asynchronously removes a deleted Sabha event from all subscribed users' Google Calendars.
+     */
+    public static void deleteSabhaForSubscribersAsync(Map<Long, String> eventIdsByUser) {
+        if (eventIdsByUser == null || eventIdsByUser.isEmpty() || !DatabaseConfig.isGoogleOAuthConfigured()) {
+            return;
+        }
+        SYNC_POOL.submit(() -> {
+            UserDAO userDAO = new UserDAO();
+            try {
+                for (Map.Entry<Long, String> entry : eventIdsByUser.entrySet()) {
+                    User u = userDAO.findById(entry.getKey());
+                    if (u == null || !u.isCalendarSyncEnabled()) continue;
+                    String rt = u.getGoogleRefreshToken();
+                    if (rt == null || rt.isBlank() || rt.startsWith("[")) continue;
+                    String accessToken = refreshAccessToken(rt);
+                    if (accessToken != null && !accessToken.isBlank()) {
+                        deleteSabhaEvent(accessToken, entry.getValue());
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    public static void shutdown() {
+        SYNC_POOL.shutdownNow();
+    }
+
+    private static String buildEventJson(Sabha sabha) {
         LocalDateTime startLocal = LocalDateTime.of(sabha.getDate(), sabha.getEffectiveStartTime());
         ZonedDateTime start = startLocal.atZone(IST);
         ZonedDateTime end = start.plusMinutes(90);
@@ -56,7 +252,7 @@ public final class GoogleCalendarService {
         }
         desc.append("\n\nScheduled via SAMARPIT IRANIWADI Sabha Register.");
 
-        String payload = "{"
+        return "{"
                 + "\"summary\":" + jsonStr(summary) + ","
                 + "\"location\":\"Samarpit Iraniwadi\","
                 + "\"description\":" + jsonStr(desc.toString()) + ","
@@ -67,38 +263,6 @@ public final class GoogleCalendarService {
                 + "{\"method\":\"email\",\"minutes\":1440}"
                 + "]}"
                 + "}";
-
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(CALENDAR_EVENTS_URL))
-                .timeout(Duration.ofSeconds(15))
-                .header("Authorization", "Bearer " + accessToken)
-                .header("Content-Type", "application/json; charset=UTF-8")
-                .POST(HttpRequest.BodyPublishers.ofString(payload))
-                .build();
-
-        HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
-        if (resp.statusCode() == 401) {
-            return new CalendarEventResult(false, null, null, "Google Calendar permission expired.", true);
-        }
-        if (resp.statusCode() == 403) {
-            String body = resp.body() != null ? resp.body() : "";
-            if (body.contains("accessNotConfigured") || body.contains("Calendar API has not been used")) {
-                return new CalendarEventResult(false, null, null,
-                        "Google Calendar API is not enabled in Google Cloud Console yet. Use the quick Calendar link or enable Google Calendar API in GCP.",
-                        false);
-            }
-            return new CalendarEventResult(false, null, null,
-                    "Google Calendar access was not granted. Please reconnect with Calendar permission.",
-                    true);
-        }
-        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            return new CalendarEventResult(false, null, null,
-                    "Could not create Google Calendar reminder (HTTP " + resp.statusCode() + ").",
-                    false);
-        }
-
-        Map<String, String> parsed = SimpleJson.parseFlatObject(resp.body());
-        return new CalendarEventResult(true, parsed.get("id"), parsed.get("htmlLink"), null, false);
     }
 
     public static String buildIcsContent(Sabha sabha) {
@@ -138,6 +302,10 @@ public final class GoogleCalendarService {
                 + "END:VALARM\r\n"
                 + "END:VEVENT\r\n"
                 + "END:VCALENDAR\r\n";
+    }
+
+    private static String enc(String v) {
+        return URLEncoder.encode(v == null ? "" : v, StandardCharsets.UTF_8);
     }
 
     private static String jsonStr(String s) {

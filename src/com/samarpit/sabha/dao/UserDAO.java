@@ -2,6 +2,7 @@ package com.samarpit.sabha.dao;
 
 import com.samarpit.sabha.config.DatabaseConfig;
 import com.samarpit.sabha.model.User;
+import com.samarpit.sabha.util.FieldCryptoUtil;
 import com.samarpit.sabha.util.PasswordUtil;
 
 import java.sql.Connection;
@@ -14,7 +15,8 @@ import java.util.List;
 
 public class UserDAO {
     private static final String SELECT_COLS =
-            "id, email, password_hash, google_sub, avatar_url, name, role, status, request_note, created_at, updated_at";
+            "id, email, password_hash, google_sub, avatar_url, name, role, status, request_note, "
+            + "calendar_sync_enabled, google_refresh_token, created_at, updated_at";
 
     public record OAuthUpsertResult(User user, boolean created) {
     }
@@ -266,6 +268,46 @@ public class UserDAO {
         }
     }
 
+    public void enableCalendarSync(long userId, String refreshToken) throws SQLException {
+        boolean hasToken = refreshToken != null && !refreshToken.isBlank();
+        String sql = hasToken
+                ? "UPDATE users SET calendar_sync_enabled = 1, google_refresh_token = ? WHERE id = ?"
+                : "UPDATE users SET calendar_sync_enabled = 1 WHERE id = ?";
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (hasToken) {
+                ps.setString(1, FieldCryptoUtil.encrypt(refreshToken.trim()));
+                ps.setLong(2, userId);
+            } else {
+                ps.setLong(1, userId);
+            }
+            ps.executeUpdate();
+        }
+    }
+
+    public void disableCalendarSync(long userId) throws SQLException {
+        String sql = "UPDATE users SET calendar_sync_enabled = 0, google_refresh_token = NULL WHERE id = ?";
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<User> findCalendarSubscribers() throws SQLException {
+        String sql = "SELECT " + SELECT_COLS
+                + " FROM users WHERE calendar_sync_enabled = 1 AND google_refresh_token IS NOT NULL AND google_refresh_token <> ''";
+        List<User> list = new ArrayList<>();
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(mapRow(rs));
+            }
+        }
+        return list;
+    }
+
     private User mapRow(ResultSet rs) throws SQLException {
         User u = new User();
         u.setId(rs.getLong("id"));
@@ -277,6 +319,8 @@ public class UserDAO {
         u.setRole(rs.getString("role"));
         u.setStatus(rs.getString("status"));
         u.setRequestNote(rs.getString("request_note"));
+        u.setCalendarSyncEnabled(rs.getBoolean("calendar_sync_enabled"));
+        u.setGoogleRefreshToken(FieldCryptoUtil.decrypt(rs.getString("google_refresh_token")));
         u.setCreatedAt(rs.getTimestamp("created_at"));
         u.setUpdatedAt(rs.getTimestamp("updated_at"));
         return u;

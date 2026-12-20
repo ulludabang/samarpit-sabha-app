@@ -39,7 +39,9 @@ public class LiveAppE2ETest {
     private static String baseUrl;
     private static String runTag;
     private static HttpClient anonClient;
+    private static CookieManager adminCookies;
     private static HttpClient adminClient;
+    private static HttpClient adminNoRedirectClient;
     private static String adminCsrf;
 
     @BeforeAll
@@ -47,7 +49,18 @@ public class LiveAppE2ETest {
         baseUrl = System.getProperty("test.baseUrl", "http://localhost:8080/samarpit-sabha").replaceAll("/+$", "");
         runTag = UUID.randomUUID().toString().substring(0, 6);
         anonClient = newClient(false);
-        adminClient = newClient(true);
+        adminCookies = new CookieManager();
+        adminCookies.setCookiePolicy(CookiePolicy.ACCEPT_ALL);
+        adminClient = HttpClient.newBuilder()
+                .cookieHandler(adminCookies)
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
+        adminNoRedirectClient = HttpClient.newBuilder()
+                .cookieHandler(adminCookies)
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
     }
 
     @Test
@@ -248,11 +261,30 @@ public class LiveAppE2ETest {
         for (String route : new String[]{
                 "/", "/sabhas", "/sabhas?page=cur", "/sabhas?page=up", "/sabhas?page=past",
                 "/attendance", "/bhulku", "/logs", "/admin", "/health",
-                "/calendar/remind", "/calendar/ics?sabhaId=999999"
+                "/calendar/remind", "/calendar/sync-all", "/calendar/disconnect",
+                "/calendar/ics?sabhaId=999999"
         }) {
             HttpResponse<String> resp = get(adminClient, route);
             assertEquals(200, resp.statusCode(), "Route must not return 404/500: " + route);
         }
+    }
+
+    @Test
+    @Order(7)
+    @DisplayName("Feature: Google Calendar Auto-Sync banner & offline OAuth consent redirect")
+    void googleCalendarAutoSyncFlow() throws Exception {
+        HttpResponse<String> sabhasPage = get(adminClient, "/sabhas");
+        assertEquals(200, sabhasPage.statusCode());
+        assertTrue(sabhasPage.body().contains("/calendar/sync-all"),
+                "Sabhas page must render the Google Calendar Auto-Sync form");
+
+        HttpResponse<String> oauthRedirect = get(adminNoRedirectClient, "/auth/google/calendar?syncAll=1");
+        assertEquals(302, oauthRedirect.statusCode(), "Calendar OAuth endpoint must redirect to Google");
+        String loc = oauthRedirect.headers().firstValue("Location").orElse("");
+        assertTrue(loc.startsWith("https://accounts.google.com/o/oauth2/v2/auth"),
+                "Expected Google OAuth URL, got: " + loc);
+        assertTrue(loc.contains("access_type=offline"), "Calendar OAuth must request offline refresh token");
+        assertTrue(loc.contains("calendar.events"), "Calendar OAuth must request calendar.events scope");
     }
 
     // --- Helpers ---

@@ -52,6 +52,52 @@
         </div>
       </section>
 
+      <!-- Google Calendar Auto-Sync Banner -->
+      <c:if test="${googleOAuthEnabled}">
+        <section class="cal-sync-banner${currentUser.calendarSyncEnabled ? ' synced' : ''}" aria-label="Google Calendar Auto-Sync">
+          <div class="cal-sync-copy">
+            <c:choose>
+              <c:when test="${currentUser.calendarSyncEnabled}">
+                <div class="cal-sync-head">
+                  <span class="chip ok">✓ Google Calendar Auto-Sync Active</span>
+                </div>
+                <p class="meta">All current &amp; newly scheduled sabhas automatically sync to your Google Calendar with 1-hour popup &amp; 24-hour email reminders.</p>
+              </c:when>
+              <c:otherwise>
+                <div class="cal-sync-head">
+                  <span class="cal-sync-title">🔔 Automatic Google Calendar Reminders</span>
+                </div>
+                <p class="meta">Connect Google Calendar once to automatically sync every current &amp; future sabha with 1-hour popup &amp; 24-hour email reminders.</p>
+              </c:otherwise>
+            </c:choose>
+          </div>
+          <div class="cal-sync-actions">
+            <c:choose>
+              <c:when test="${currentUser.calendarSyncEnabled}">
+                <form method="post" action="${pageContext.request.contextPath}/calendar/sync-all" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+                  <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
+                  <button type="submit" class="btn ghost sm">↻ Sync Upcoming Now</button>
+                </form>
+                <form method="post" action="${pageContext.request.contextPath}/calendar/disconnect" class="inline-form"
+                      data-confirm="Disconnect automatic Google Calendar sync? Events already added to your calendar will remain.">
+                  <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+                  <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
+                  <button type="submit" class="btn danger sm">Disconnect</button>
+                </form>
+              </c:when>
+              <c:otherwise>
+                <form method="post" action="${pageContext.request.contextPath}/calendar/sync-all" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+                  <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
+                  <button type="submit" class="btn sm">🔔 Connect &amp; Sync Google Calendar</button>
+                </form>
+              </c:otherwise>
+            </c:choose>
+          </div>
+        </section>
+      </c:if>
+
       <div class="pages" role="navigation" aria-label="Sabha pages">
         <a href="${pageContext.request.contextPath}/sabhas?page=cur" <c:if test="${sabhaPage == 'cur'}">aria-current="true"</c:if>>
           Current (${currentSabha != null ? 1 : 0})

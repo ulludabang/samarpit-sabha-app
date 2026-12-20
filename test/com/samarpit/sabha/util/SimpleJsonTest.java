@@ -25,6 +25,24 @@ class SimpleJsonTest {
     }
 
     @Test
+    void parsesGoogleCalendarApiEventResponse() {
+        String json = "{\"kind\":\"calendar#event\",\"id\":\"evt_987654\",\"status\":\"confirmed\","
+                + "\"htmlLink\":\"https://www.google.com/calendar/event?eid=YWJjMTIz\","
+                + "\"summary\":\"Samarpit Sabha — Bhakti\","
+                + "\"creator\":{\"email\":\"ulludabang@gmail.com\",\"self\":true},"
+                + "\"start\":{\"dateTime\":\"2026-12-27T17:30:00+05:30\",\"timeZone\":\"Asia/Kolkata\"},"
+                + "\"reminders\":{\"useDefault\":false,\"overrides\":[{\"method\":\"popup\",\"minutes\":60},{\"method\":\"email\",\"minutes\":1440}]}}";
+        Map<String, String> parsed = SimpleJson.parseFlatObject(json);
+
+        assertEquals("evt_987654", parsed.get("id"));
+        assertEquals("confirmed", parsed.get("status"));
+        assertEquals("https://www.google.com/calendar/event?eid=YWJjMTIz", parsed.get("htmlLink"));
+        assertEquals("Samarpit Sabha — Bhakti", parsed.get("summary"));
+        assertFalse(parsed.containsKey("creator"));
+        assertFalse(parsed.containsKey("reminders"));
+    }
+
+    @Test
     void handlesNullAndMalformedInputSafely() {
         assertTrue(SimpleJson.parseFlatObject(null).isEmpty());
         assertTrue(SimpleJson.parseFlatObject("").isEmpty());

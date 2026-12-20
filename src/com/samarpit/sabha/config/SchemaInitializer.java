@@ -28,6 +28,8 @@ public final class SchemaInitializer {
                     role ENUM('admin', 'viewer') NOT NULL DEFAULT 'viewer',
                     status ENUM('approved', 'pending') NOT NULL DEFAULT 'approved',
                     request_note VARCHAR(500) NULL,
+                    calendar_sync_enabled TINYINT(1) NOT NULL DEFAULT 0,
+                    google_refresh_token TEXT NULL,
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                     PRIMARY KEY (id),
@@ -124,6 +126,13 @@ public final class SchemaInitializer {
             st.execute("ALTER TABLE users MODIFY COLUMN status ENUM('approved', 'pending') NOT NULL DEFAULT 'approved'");
             // Widen phone column to accommodate AES-256-GCM ciphertext
             st.execute("ALTER TABLE children MODIFY COLUMN phone VARCHAR(255) NULL");
+            // Safe migration for Google Calendar auto-sync columns
+            if (!columnExists(conn, "users", "calendar_sync_enabled")) {
+                st.execute("ALTER TABLE users ADD COLUMN calendar_sync_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER request_note");
+            }
+            if (!columnExists(conn, "users", "google_refresh_token")) {
+                st.execute("ALTER TABLE users ADD COLUMN google_refresh_token TEXT NULL AFTER calendar_sync_enabled");
+            }
         }
     }
 

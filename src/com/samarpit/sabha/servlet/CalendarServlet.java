@@ -2,6 +2,7 @@ package com.samarpit.sabha.servlet;
 
 import com.samarpit.sabha.dao.CalendarReminderDAO;
 import com.samarpit.sabha.dao.SabhaDAO;
+import com.samarpit.sabha.dao.UserDAO;
 import com.samarpit.sabha.model.Sabha;
 import com.samarpit.sabha.model.User;
 import com.samarpit.sabha.util.GoogleCalendarService;
@@ -13,9 +14,10 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.sql.SQLException;
 
-@WebServlet(urlPatterns = {"/calendar/remind", "/calendar/ics"})
+@WebServlet(urlPatterns = {"/calendar/remind", "/calendar/sync-all", "/calendar/disconnect", "/calendar/ics"})
 public class CalendarServlet extends BaseServlet {
     private final SabhaDAO sabhaDAO = new SabhaDAO();
+    private final UserDAO userDAO = new UserDAO();
     private final CalendarReminderDAO reminderDAO = new CalendarReminderDAO();
 
     @Override
@@ -50,6 +52,7 @@ public class CalendarServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        String servletPath = req.getServletPath();
         String page = req.getParameter("page");
         String safePage = ("past".equals(page) || "up".equals(page) || "cur".equals(page)) ? page : "cur";
         String redirect = "/sabhas?page=" + safePage;
@@ -64,14 +67,41 @@ public class CalendarServlet extends BaseServlet {
             return;
         }
 
-        Long sabhaId = parseLongOrNull(req.getParameter("sabhaId"));
-        if (sabhaId == null) {
-            setFlash(req, "Sabha not found.", "error");
-            resp.sendRedirect(req.getContextPath() + redirect);
-            return;
-        }
-
         try {
+            if ("/calendar/disconnect".equals(servletPath)) {
+                userDAO.disableCalendarSync(user.getId());
+                HttpSession session = req.getSession(false);
+                if (session != null) {
+                    session.removeAttribute(GoogleAuthServlet.CALENDAR_TOKEN_KEY);
+                    session.removeAttribute(GoogleAuthServlet.CALENDAR_TOKEN_EXP_KEY);
+                }
+                setFlash(req, "Google Calendar auto-sync disconnected.", "ok");
+                resp.sendRedirect(req.getContextPath() + redirect);
+                return;
+            }
+
+            if ("/calendar/sync-all".equals(servletPath)) {
+                String token = resolveAccessToken(req, user);
+                if (token == null) {
+                    resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?syncAll=1&page=" + safePage);
+                    return;
+                }
+                int count = GoogleCalendarService.syncAllActiveSabhasForUser(user, token);
+                setFlash(req, count > 0
+                        ? "🔔 Synced " + count + " upcoming sabha(s) to your Google Calendar with reminders!"
+                        : "🔔 Google Calendar is connected! Future sabhas will sync automatically.", "ok");
+                resp.sendRedirect(req.getContextPath() + redirect);
+                return;
+            }
+
+            // Single-sabha reminder (/calendar/remind)
+            Long sabhaId = parseLongOrNull(req.getParameter("sabhaId"));
+            if (sabhaId == null) {
+                setFlash(req, "Sabha not found.", "error");
+                resp.sendRedirect(req.getContextPath() + redirect);
+                return;
+            }
+
             Sabha sabha = sabhaDAO.findById(sabhaId);
             if (sabha == null) {
                 setFlash(req, "Sabha not found.", "error");
@@ -84,23 +114,18 @@ public class CalendarServlet extends BaseServlet {
                 return;
             }
 
-            HttpSession session = req.getSession(true);
-            String token = (String) session.getAttribute(GoogleAuthServlet.CALENDAR_TOKEN_KEY);
-            Long expiresAt = (Long) session.getAttribute(GoogleAuthServlet.CALENDAR_TOKEN_EXP_KEY);
-            boolean hasValidToken = token != null && !token.isBlank()
-                    && (expiresAt == null || System.currentTimeMillis() < expiresAt);
-
-            if (!hasValidToken) {
+            String token = resolveAccessToken(req, user);
+            if (token == null) {
                 resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?sabhaId=" + sabhaId + "&page=" + safePage);
                 return;
             }
 
+            String existingEventId = reminderDAO.findEventId(user.getId(), sabha.getId());
             GoogleCalendarService.CalendarEventResult res =
-                    GoogleCalendarService.createSabhaReminder(token, sabha);
+                    GoogleCalendarService.upsertSabhaReminder(token, sabha, existingEventId);
 
             if (res.authExpired()) {
-                session.removeAttribute(GoogleAuthServlet.CALENDAR_TOKEN_KEY);
-                session.removeAttribute(GoogleAuthServlet.CALENDAR_TOKEN_EXP_KEY);
+                clearSessionToken(req);
                 resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?sabhaId=" + sabhaId + "&page=" + safePage);
                 return;
             }
@@ -121,6 +146,34 @@ public class CalendarServlet extends BaseServlet {
         } catch (SQLException e) {
             setFlash(req, "Database error: " + e.getMessage(), "error");
             resp.sendRedirect(req.getContextPath() + redirect);
+        }
+    }
+
+    private String resolveAccessToken(HttpServletRequest req, User user) throws IOException, InterruptedException {
+        HttpSession session = req.getSession(true);
+        String token = (String) session.getAttribute(GoogleAuthServlet.CALENDAR_TOKEN_KEY);
+        Long expiresAt = (Long) session.getAttribute(GoogleAuthServlet.CALENDAR_TOKEN_EXP_KEY);
+        if (token != null && !token.isBlank() && (expiresAt == null || System.currentTimeMillis() < expiresAt)) {
+            return token;
+        }
+        // Try silent refresh from encrypted stored refresh token
+        if (user.isCalendarSyncEnabled() && user.getGoogleRefreshToken() != null
+                && !user.getGoogleRefreshToken().isBlank() && !user.getGoogleRefreshToken().startsWith("[")) {
+            String refreshed = GoogleCalendarService.refreshAccessToken(user.getGoogleRefreshToken());
+            if (refreshed != null && !refreshed.isBlank()) {
+                session.setAttribute(GoogleAuthServlet.CALENDAR_TOKEN_KEY, refreshed);
+                session.setAttribute(GoogleAuthServlet.CALENDAR_TOKEN_EXP_KEY, System.currentTimeMillis() + 3300_000L);
+                return refreshed;
+            }
+        }
+        return null;
+    }
+
+    private void clearSessionToken(HttpServletRequest req) {
+        HttpSession session = req.getSession(false);
+        if (session != null) {
+            session.removeAttribute(GoogleAuthServlet.CALENDAR_TOKEN_KEY);
+            session.removeAttribute(GoogleAuthServlet.CALENDAR_TOKEN_EXP_KEY);
         }
     }
 }

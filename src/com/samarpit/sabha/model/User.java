@@ -15,6 +15,8 @@ public class User implements Serializable {
     private String role;   // "admin" or "viewer"
     private String status; // "approved" or "pending"
     private String requestNote;
+    private boolean calendarSyncEnabled;
+    private String googleRefreshToken;
     private Timestamp createdAt;
     private Timestamp updatedAt;
 
@@ -44,6 +46,12 @@ public class User implements Serializable {
 
     public String getRequestNote() { return requestNote; }
     public void setRequestNote(String requestNote) { this.requestNote = requestNote; }
+
+    public boolean isCalendarSyncEnabled() { return calendarSyncEnabled; }
+    public void setCalendarSyncEnabled(boolean calendarSyncEnabled) { this.calendarSyncEnabled = calendarSyncEnabled; }
+
+    public String getGoogleRefreshToken() { return googleRefreshToken; }
+    public void setGoogleRefreshToken(String googleRefreshToken) { this.googleRefreshToken = googleRefreshToken; }
 
     public Timestamp getCreatedAt() { return createdAt; }
     public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }

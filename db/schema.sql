@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS users (
     role ENUM('admin', 'viewer') NOT NULL DEFAULT 'viewer',
     status ENUM('approved', 'pending') NOT NULL DEFAULT 'approved',
     request_note VARCHAR(500) NULL,
+    calendar_sync_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    google_refresh_token TEXT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

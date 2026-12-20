@@ -169,11 +169,15 @@ public class SabhaServlet extends BaseServlet {
             sabhaDAO.update(s);
             S3StorageService.uploadTextAsync("sabhas/sabha-" + s.getId() + ".ics",
                     "text/calendar; charset=UTF-8", GoogleCalendarService.buildIcsContent(s));
+            GoogleCalendarService.syncSabhaToSubscribersAsync(s);
             EventBusClient.publishAsync("sabha.updated", actor.getEmail(), s.getTopic());
             logDAO.log(actor, "Updated sabha: '" + s.getTopic() + "'", "Date: " + s.getDateIso() + timeLabel);
             setFlash(req, "Sabha updated", "ok");
         } else {
             sabhaDAO.create(s);
+            S3StorageService.uploadTextAsync("sabhas/sabha-" + s.getId() + ".ics",
+                    "text/calendar; charset=UTF-8", GoogleCalendarService.buildIcsContent(s));
+            GoogleCalendarService.syncSabhaToSubscribersAsync(s);
             EventBusClient.publishAsync("sabha.created", actor.getEmail(), s.getTopic());
             String vakta = (host != null && !host.isBlank()) ? host.trim() : "Not assigned";
             logDAO.log(actor, "Created new sabha: '" + s.getTopic() + "'",
@@ -207,7 +211,9 @@ public class SabhaServlet extends BaseServlet {
         if (id != null) {
             Sabha s = sabhaDAO.findById(id);
             String topic = s != null ? s.getTopic() : "sabha";
+            Map<Long, String> syncedEvents = reminderDAO.findEventIdsBySabhaId(id);
             sabhaDAO.delete(id);
+            GoogleCalendarService.deleteSabhaForSubscribersAsync(syncedEvents);
             logDAO.log(actor, "Deleted sabha: '" + topic + "'", "");
             setFlash(req, "Sabha deleted", "ok");
         }

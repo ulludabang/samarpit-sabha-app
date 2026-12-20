@@ -8,6 +8,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Time;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ public class SabhaDAO {
     public void create(Sabha s) throws SQLException {
         String sql = "INSERT INTO sabhas (sabha_date, sabha_time, topic, host, recap, ended) VALUES (?, ?, ?, ?, ?, 0)";
         try (Connection conn = DatabaseConfig.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setDate(1, Date.valueOf(s.getDate()));
             if (s.getTime() != null) {
                 ps.setTime(2, Time.valueOf(s.getTime()));
@@ -60,6 +61,11 @@ public class SabhaDAO {
             setNullable(ps, 4, s.getHost());
             setNullable(ps, 5, s.getRecap());
             ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    s.setId(keys.getLong(1));
+                }
+            }
         }
     }
 

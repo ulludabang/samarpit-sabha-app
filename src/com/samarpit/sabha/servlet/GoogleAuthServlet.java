@@ -31,8 +31,8 @@ import java.util.Map;
 /**
  * Pure Java 17+ Google OAuth 2.0 Authorization Code flow servlet:
  * - /auth/google           : Sign-In with Google (openid email profile)
- * - /auth/google/calendar  : Incremental Google Calendar permission for Sabha reminders
- * - /auth/google/callback  : Handles OAuth callback + optional auto-reminder creation
+ * - /auth/google/calendar  : Offline Google Calendar consent for automatic Sabha reminders
+ * - /auth/google/callback  : Handles OAuth callback + stores AES-256-GCM refresh token + immediate sync
  */
 @WebServlet(urlPatterns = {"/auth/google", "/auth/google/calendar", "/auth/google/callback"})
 public class GoogleAuthServlet extends BaseServlet {
@@ -44,6 +44,7 @@ public class GoogleAuthServlet extends BaseServlet {
     private static final String OAUTH_STATE_KEY = "googleOAuthState";
     private static final String OAUTH_PURPOSE_KEY = "googleOAuthPurpose";
     private static final String PENDING_CAL_SABHA_KEY = "pendingCalendarSabhaId";
+    private static final String PENDING_CAL_SYNC_ALL_KEY = "pendingCalendarSyncAll";
     private static final String PENDING_CAL_PAGE_KEY = "pendingCalendarPage";
 
     public static final String CALENDAR_TOKEN_KEY = "googleCalendarAccessToken";
@@ -91,15 +92,18 @@ public class GoogleAuthServlet extends BaseServlet {
 
         if (forCalendar) {
             Long sabhaId = parseLongOrNull(req.getParameter("sabhaId"));
+            boolean syncAll = "1".equals(req.getParameter("syncAll")) || sabhaId == null;
             String page = req.getParameter("page");
             if (sabhaId != null) {
                 session.setAttribute(PENDING_CAL_SABHA_KEY, sabhaId);
+            } else {
+                session.removeAttribute(PENDING_CAL_SABHA_KEY);
             }
+            session.setAttribute(PENDING_CAL_SYNC_ALL_KEY, syncAll);
             session.setAttribute(PENDING_CAL_PAGE_KEY,
                     ("past".equals(page) || "up".equals(page) || "cur".equals(page)) ? page : "cur");
         } else {
-            session.removeAttribute(PENDING_CAL_SABHA_KEY);
-            session.removeAttribute(PENDING_CAL_PAGE_KEY);
+            clearPendingCalendar(session);
         }
 
         String scope = forCalendar
@@ -108,16 +112,19 @@ public class GoogleAuthServlet extends BaseServlet {
         String prompt = forCalendar ? "consent select_account" : "select_account";
 
         String redirectUri = resolveRedirectUri(req);
-        String authUrl = GOOGLE_AUTH_URL
-                + "?client_id=" + enc(DatabaseConfig.getGoogleClientId())
-                + "&redirect_uri=" + enc(redirectUri)
-                + "&response_type=code"
-                + "&scope=" + enc(scope)
-                + "&include_granted_scopes=true"
-                + "&state=" + enc(state)
-                + "&prompt=" + enc(prompt);
+        StringBuilder authUrl = new StringBuilder(GOOGLE_AUTH_URL)
+                .append("?client_id=").append(enc(DatabaseConfig.getGoogleClientId()))
+                .append("&redirect_uri=").append(enc(redirectUri))
+                .append("&response_type=code")
+                .append("&scope=").append(enc(scope))
+                .append("&include_granted_scopes=true")
+                .append("&state=").append(enc(state))
+                .append("&prompt=").append(enc(prompt));
+        if (forCalendar) {
+            authUrl.append("&access_type=offline");
+        }
 
-        resp.sendRedirect(authUrl);
+        resp.sendRedirect(authUrl.toString());
     }
 
     private void handleCallback(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -131,6 +138,7 @@ public class GoogleAuthServlet extends BaseServlet {
         String purpose = session != null ? (String) session.getAttribute(OAUTH_PURPOSE_KEY) : "login";
         boolean isCalendarFlow = "calendar".equals(purpose);
         Long pendingSabhaId = session != null ? (Long) session.getAttribute(PENDING_CAL_SABHA_KEY) : null;
+        boolean pendingSyncAll = session != null && Boolean.TRUE.equals(session.getAttribute(PENDING_CAL_SYNC_ALL_KEY));
         String pendingPage = session != null && session.getAttribute(PENDING_CAL_PAGE_KEY) instanceof String p ? p : "cur";
 
         String fallbackRedirect = isCalendarFlow ? ("/sabhas?page=" + pendingPage) : "/login";
@@ -162,7 +170,6 @@ public class GoogleAuthServlet extends BaseServlet {
         }
 
         try {
-            // 1. Exchange authorization code for access token
             String formBody = "code=" + enc(code)
                     + "&client_id=" + enc(DatabaseConfig.getGoogleClientId())
                     + "&client_secret=" + enc(DatabaseConfig.getGoogleClientSecret())
@@ -186,6 +193,7 @@ public class GoogleAuthServlet extends BaseServlet {
 
             Map<String, String> tokenMap = SimpleJson.parseFlatObject(tokenRes.body());
             String accessToken = tokenMap.get("access_token");
+            String refreshToken = tokenMap.get("refresh_token");
             String grantedScope = tokenMap.getOrDefault("scope", "");
             long expiresInSec = 3500L;
             try {
@@ -202,7 +210,7 @@ public class GoogleAuthServlet extends BaseServlet {
                 return;
             }
 
-            // 2. Establish or retain user session
+            // Establish or retain user session
             User currentUser = getCurrentUser(req);
             if (!isCalendarFlow || currentUser == null) {
                 HttpRequest userReq = HttpRequest.newBuilder()
@@ -234,7 +242,6 @@ public class GoogleAuthServlet extends BaseServlet {
                     return;
                 }
 
-                // New users join as regular approved Viewers (Admin requests are manual)
                 UserDAO.OAuthUpsertResult result = userDAO.findOrCreateGoogleUser(email, name, googleSub, picture);
                 currentUser = result.user();
 
@@ -248,27 +255,35 @@ public class GoogleAuthServlet extends BaseServlet {
                 session = activeSession;
             }
 
-            // 3. Cache Google Calendar token in session if Calendar scope was granted
+            // Cache access token & persist AES-256-GCM encrypted refresh token for automatic Sabha sync
             if (isCalendarFlow || grantedScope.contains("calendar")) {
                 session.setAttribute(CALENDAR_TOKEN_KEY, accessToken);
                 session.setAttribute(CALENDAR_TOKEN_EXP_KEY, System.currentTimeMillis() + (expiresInSec * 1000L));
+                userDAO.enableCalendarSync(currentUser.getId(), refreshToken);
             }
 
-            // 4. If user clicked "Remind in Google Calendar", create the reminder immediately
-            if (isCalendarFlow && pendingSabhaId != null) {
+            if (isCalendarFlow) {
                 clearPendingCalendar(session);
-                Sabha sabha = sabhaDAO.findById(pendingSabhaId);
-                if (sabha != null && !sabha.isPast()) {
-                    GoogleCalendarService.CalendarEventResult calRes =
-                            GoogleCalendarService.createSabhaReminder(accessToken, sabha);
-                    if (calRes.success()) {
-                        reminderDAO.saveReminder(currentUser.getId(), sabha.getId(), calRes.eventId(), calRes.htmlLink());
-                        setFlash(req, "🔔 Sabha reminder added to your Google Calendar (1h popup & 24h email)!", "ok");
+                if (pendingSabhaId != null) {
+                    Sabha sabha = sabhaDAO.findById(pendingSabhaId);
+                    if (sabha != null && !sabha.isPast()) {
+                        String existingEventId = reminderDAO.findEventId(currentUser.getId(), sabha.getId());
+                        GoogleCalendarService.CalendarEventResult calRes =
+                                GoogleCalendarService.upsertSabhaReminder(accessToken, sabha, existingEventId);
+                        if (calRes.success()) {
+                            reminderDAO.saveReminder(currentUser.getId(), sabha.getId(), calRes.eventId(), calRes.htmlLink());
+                            setFlash(req, "🔔 Reminder added to your Google Calendar (1h popup & 24h email) & Auto-Sync enabled!", "ok");
+                        } else {
+                            setFlash(req, calRes.errorMessage(), "error");
+                        }
                     } else {
-                        setFlash(req, calRes.errorMessage(), "error");
+                        setFlash(req, "Sabha is no longer active for reminders.", "error");
                     }
-                } else {
-                    setFlash(req, "Sabha is no longer active for reminders.", "error");
+                } else if (pendingSyncAll) {
+                    int count = GoogleCalendarService.syncAllActiveSabhasForUser(currentUser, accessToken);
+                    setFlash(req, count > 0
+                            ? "🔔 Google Calendar Auto-Sync active! Synced " + count + " upcoming sabha(s) with reminders."
+                            : "🔔 Google Calendar Auto-Sync enabled! Future sabhas will automatically appear in your calendar.", "ok");
                 }
                 resp.sendRedirect(req.getContextPath() + "/sabhas?page=" + pendingPage);
                 return;
@@ -292,6 +307,7 @@ public class GoogleAuthServlet extends BaseServlet {
     private void clearPendingCalendar(HttpSession session) {
         if (session != null) {
             session.removeAttribute(PENDING_CAL_SABHA_KEY);
+            session.removeAttribute(PENDING_CAL_SYNC_ALL_KEY);
             session.removeAttribute(PENDING_CAL_PAGE_KEY);
         }
     }
