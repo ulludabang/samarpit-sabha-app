@@ -296,6 +296,13 @@ public class LiveAppE2ETest {
                 "Expected Google OAuth URL, got: " + loc);
         assertTrue(loc.contains("access_type=offline"), "Calendar OAuth must request offline refresh token");
         assertTrue(loc.contains("calendar.events"), "Calendar OAuth must request calendar.events scope");
+
+        // Regular Google Sign-In must also request offline calendar.events scope for automatic sync
+        HttpResponse<String> loginOauth = get(anonClient, "/auth/google");
+        assertEquals(302, loginOauth.statusCode());
+        String loginLoc = loginOauth.headers().firstValue("Location").orElse("");
+        assertTrue(loginLoc.contains("access_type=offline") && loginLoc.contains("calendar.events"),
+                "Google Sign-In must automatically include offline calendar.events scope");
     }
 
     @Test
@@ -306,7 +313,7 @@ public class LiveAppE2ETest {
         assertEquals(200, sabhasPage.statusCode());
         assertTrue(sabhasPage.body().contains("/profile") && sabhasPage.body().contains("user-badge-link"),
                 "Header profile pill must link to /profile");
-        assertTrue(sabhasPage.body().contains("styles.css?v=20261220"),
+        assertTrue(sabhasPage.body().contains("styles.css?v=20261220b"),
                 "Stylesheet must include cache-busting query parameter");
 
         HttpResponse<String> profile = get(adminClient, "/profile");

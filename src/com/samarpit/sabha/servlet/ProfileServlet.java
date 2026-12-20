@@ -8,6 +8,7 @@ import com.samarpit.sabha.dao.UserDAO;
 import com.samarpit.sabha.model.ActivityLog;
 import com.samarpit.sabha.model.Sabha;
 import com.samarpit.sabha.model.User;
+import com.samarpit.sabha.util.GoogleCalendarService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -59,6 +60,9 @@ public class ProfileServlet extends BaseServlet {
             String nextSabhaCountdown = computeCountdown(nextSabha);
 
             Map<Long, String> reminderLinks = reminderDAO.findLinksByUserId(user.getId());
+            if (user.isCalendarSyncEnabled() && !activeSabhas.isEmpty()) {
+                GoogleCalendarService.ensureUserSyncedAsync(user, activeSabhas, reminderLinks);
+            }
             int activeSyncedCount = 0;
             for (Sabha s : activeSabhas) {
                 if (reminderLinks.containsKey(s.getId())) {

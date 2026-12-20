@@ -60,6 +60,14 @@ public class SabhaServlet extends BaseServlet {
                     ? reminderDAO.findLinksByUserId(currentUser.getId())
                     : Collections.emptyMap();
 
+            // Silent automatic catch-up for any connected user missing an active Sabha event
+            if (currentUser != null && currentUser.isCalendarSyncEnabled()) {
+                List<Sabha> allActive = new ArrayList<>();
+                if (currentSabha != null) allActive.add(currentSabha);
+                allActive.addAll(upcoming);
+                GoogleCalendarService.ensureUserSyncedAsync(currentUser, allActive, reminderLinks);
+            }
+
             req.setAttribute("activeTab", "sabha");
             req.setAttribute("sabhaPage", page);
             req.setAttribute("pastSabhas", past);

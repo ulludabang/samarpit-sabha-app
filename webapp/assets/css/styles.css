@@ -1789,6 +1789,13 @@ dialog h1.dialog-title {
   flex-wrap: wrap;
 }
 
+.profile-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
 .profile-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -2006,6 +2013,10 @@ dialog h1.dialog-title {
 
   .wrap {
     padding: 30px 20px 58px;
+  }
+
+  .profile-kpis {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .profile-grid {

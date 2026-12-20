@@ -21,6 +21,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -48,6 +49,8 @@ public final class GoogleCalendarService {
         t.setDaemon(true);
         return t;
     });
+    private static final ConcurrentHashMap<Long, Long> USER_SYNC_COOLDOWN = new ConcurrentHashMap<>();
+    private static final long CATCHUP_COOLDOWN_MS = 60_000L;
 
     public record CalendarEventResult(
             boolean success,
@@ -175,6 +178,67 @@ public final class GoogleCalendarService {
         } catch (Exception ignored) {
         }
         return synced;
+    }
+
+    /**
+     * Non-blocking background sync of all active Sabhas for a newly connected/logged-in user.
+     */
+    public static void syncAllActiveSabhasForUserAsync(User user, String accessToken) {
+        if (user == null || accessToken == null || accessToken.isBlank()) {
+            return;
+        }
+        USER_SYNC_COOLDOWN.put(user.getId(), System.currentTimeMillis());
+        SYNC_POOL.submit(() -> syncAllActiveSabhasForUser(user, accessToken));
+    }
+
+    /**
+     * Silent automatic catch-up: if a connected user is missing calendar events for any active Sabha,
+     * automatically creates them in the background using their stored AES-256-GCM refresh token.
+     */
+    public static void ensureUserSyncedAsync(User user, List<Sabha> activeSabhas, Map<Long, String> existingLinks) {
+        if (user == null || !user.isCalendarSyncEnabled() || activeSabhas == null || activeSabhas.isEmpty()
+                || !DatabaseConfig.isGoogleOAuthConfigured()) {
+            return;
+        }
+        String rt = user.getGoogleRefreshToken();
+        if (rt == null || rt.isBlank() || rt.startsWith("[")) {
+            return;
+        }
+        boolean hasMissing = false;
+        for (Sabha s : activeSabhas) {
+            if (!s.isPast() && (existingLinks == null || !existingLinks.containsKey(s.getId()))) {
+                hasMissing = true;
+                break;
+            }
+        }
+        if (!hasMissing) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long last = USER_SYNC_COOLDOWN.get(user.getId());
+        if (last != null && (now - last) < CATCHUP_COOLDOWN_MS) {
+            return;
+        }
+        USER_SYNC_COOLDOWN.put(user.getId(), now);
+
+        SYNC_POOL.submit(() -> {
+            CalendarReminderDAO reminderDAO = new CalendarReminderDAO();
+            try {
+                String accessToken = refreshAccessToken(rt);
+                if (accessToken == null || accessToken.isBlank()) {
+                    return;
+                }
+                for (Sabha s : activeSabhas) {
+                    if (s.isPast()) continue;
+                    if (reminderDAO.findEventId(user.getId(), s.getId()) != null) continue;
+                    CalendarEventResult res = upsertSabhaReminder(accessToken, s, null);
+                    if (res.success()) {
+                        reminderDAO.saveReminder(user.getId(), s.getId(), res.eventId(), res.htmlLink());
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     /**

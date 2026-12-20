@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
   <link rel="icon" href="${pageContext.request.contextPath}/assets/img/icon-192.png">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css?v=20261220">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css?v=20261220b">
 </head>
 <body>
   <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
@@ -52,51 +52,24 @@
         </div>
       </section>
 
-      <!-- Google Calendar Auto-Sync Banner -->
-      <c:if test="${googleOAuthEnabled}">
-        <section class="cal-sync-banner${currentUser.calendarSyncEnabled ? ' synced' : ''}" aria-label="Google Calendar Auto-Sync">
+      <!-- Google Calendar Auto-Sync Prompt (hidden automatically once connected) -->
+      <c:if test="${googleOAuthEnabled and not currentUser.calendarSyncEnabled}">
+        <section class="cal-sync-banner" aria-label="Enable Automatic Google Calendar Reminders">
           <div class="cal-sync-left">
-            <div class="cal-sync-icon" aria-hidden="true">${currentUser.calendarSyncEnabled ? '✅' : '🔔'}</div>
+            <div class="cal-sync-icon" aria-hidden="true">🔔</div>
             <div class="cal-sync-copy">
-              <c:choose>
-                <c:when test="${currentUser.calendarSyncEnabled}">
-                  <div class="cal-sync-head">
-                    <span class="chip ok">✓ Google Calendar Auto-Sync Active</span>
-                  </div>
-                  <p class="meta">All current &amp; newly scheduled sabhas automatically sync to your Google Calendar with 1-hour popup &amp; 24-hour email reminders.</p>
-                </c:when>
-                <c:otherwise>
-                  <div class="cal-sync-head">
-                    <span class="cal-sync-title">Automatic Google Calendar Reminders</span>
-                  </div>
-                  <p class="meta">Connect Google Calendar once to automatically sync every current &amp; future sabha with 1-hour popup &amp; 24-hour email reminders.</p>
-                </c:otherwise>
-              </c:choose>
+              <div class="cal-sync-head">
+                <span class="cal-sync-title">Automatic Google Calendar Reminders</span>
+              </div>
+              <p class="meta">Connect once — every current &amp; future sabha is automatically added to your Google Calendar with 1-hour &amp; 24-hour reminders.</p>
             </div>
           </div>
           <div class="cal-sync-actions">
-            <c:choose>
-              <c:when test="${currentUser.calendarSyncEnabled}">
-                <form method="post" action="${pageContext.request.contextPath}/calendar/sync-all" class="inline-form">
-                  <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-                  <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
-                  <button type="submit" class="btn ghost sm">↻ Sync Upcoming Now</button>
-                </form>
-                <form method="post" action="${pageContext.request.contextPath}/calendar/disconnect" class="inline-form"
-                      data-confirm="Disconnect automatic Google Calendar sync? Events already added to your calendar will remain.">
-                  <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-                  <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
-                  <button type="submit" class="btn danger sm">Disconnect</button>
-                </form>
-              </c:when>
-              <c:otherwise>
-                <form method="post" action="${pageContext.request.contextPath}/calendar/sync-all" class="inline-form">
-                  <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-                  <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
-                  <button type="submit" class="btn sm">🔔 Connect &amp; Sync Google Calendar</button>
-                </form>
-              </c:otherwise>
-            </c:choose>
+            <form method="post" action="${pageContext.request.contextPath}/calendar/sync-all" class="inline-form">
+              <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+              <input type="hidden" name="page" value="<c:out value='${sabhaPage}'/>">
+              <button type="submit" class="btn sm">Connect Google Calendar</button>
+            </form>
           </div>
         </section>
       </c:if>
@@ -122,10 +95,6 @@
                 <div class="empty-icon" aria-hidden="true">🗂️</div>
                 <h3>No past sabhas yet</h3>
                 <p class="meta">Sabhas that have ended or are dated before today appear here.</p>
-                <div class="empty-actions">
-                  <a href="${pageContext.request.contextPath}/sabhas?page=cur" class="btn ghost sm">View Current</a>
-                  <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">Open My Dashboard</a>
-                </div>
               </div>
             </c:when>
             <c:otherwise>
@@ -191,12 +160,11 @@
                 <div class="empty-icon" aria-hidden="true">🗓️</div>
                 <h3>Nothing upcoming yet</h3>
                 <p class="meta">Future sabhas with their date, topic, and vakta will appear here.</p>
-                <div class="empty-actions">
-                  <c:if test="${currentUser.admin}">
+                <c:if test="${currentUser.admin}">
+                  <div class="empty-actions">
                     <button type="button" class="btn sm" data-act="addS" data-today="<c:out value='${todayIso}'/>">+ Schedule Sabha</button>
-                  </c:if>
-                  <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">Open My Dashboard</a>
-                </div>
+                  </div>
+                </c:if>
               </div>
             </c:when>
             <c:otherwise>
@@ -214,24 +182,6 @@
                       <p class="recap"><c:out value="${s.recap}"/></p>
                     </c:if>
 
-                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
-                      <c:choose>
-                        <c:when test="${remLink != null}">
-                          <a class="chip ok" style="text-decoration:none;" href="<c:out value='${empty remLink ? s.googleCalendarUrl : remLink}'/>" target="_blank" rel="noopener">✓ Reminder Set</a>
-                        </c:when>
-                        <c:otherwise>
-                          <form method="post" action="${pageContext.request.contextPath}/calendar/remind" class="inline-form">
-                            <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-                            <input type="hidden" name="sabhaId" value="${s.id}">
-                            <input type="hidden" name="page" value="up">
-                            <button type="submit" class="btn sm" title="Auto-add event with 1h popup &amp; 24h email reminders in Google Calendar">🔔 Google Reminder</button>
-                          </form>
-                        </c:otherwise>
-                      </c:choose>
-                      <a class="btn ghost sm" href="<c:out value='${s.googleCalendarUrl}'/>" target="_blank" rel="noopener" title="Open pre-filled event in Google Calendar">📅 Google Cal</a>
-                      <a class="btn ghost sm" href="${pageContext.request.contextPath}/calendar/ics?sabhaId=${s.id}" title="Download .ics invite with 1-day &amp; 1-hour reminders">⬇ .ics</a>
-                    </div>
-
                     <div class="row" style="margin-top:auto; padding-top:14px; gap:6px; flex-wrap:wrap;">
                       <span class="meta">
                         <c:choose>
@@ -241,7 +191,18 @@
                           <c:otherwise>Attendance not marked</c:otherwise>
                         </c:choose>
                       </span>
-                      <span style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <span style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        <c:choose>
+                          <c:when test="${remLink != null}">
+                            <a class="chip ok" style="text-decoration:none;" href="<c:out value='${empty remLink ? s.googleCalendarUrl : remLink}'/>" target="_blank" rel="noopener">✓ In Calendar ↗</a>
+                          </c:when>
+                          <c:when test="${currentUser.calendarSyncEnabled}">
+                            <span class="chip ok">✓ Auto-Synced</span>
+                          </c:when>
+                          <c:otherwise>
+                            <a class="btn ghost sm" href="<c:out value='${s.googleCalendarUrl}'/>" target="_blank" rel="noopener">📅 Calendar</a>
+                          </c:otherwise>
+                        </c:choose>
                         <a class="btn ghost sm" href="${pageContext.request.contextPath}/attendance?sabhaId=${s.id}">Attendance</a>
                         <c:if test="${currentUser.admin}">
                           <button type="button" class="btn ghost sm" data-act="editS"
@@ -275,14 +236,12 @@
               <div class="card empty">
                 <div class="empty-icon" aria-hidden="true">📅</div>
                 <h3>No current sabha scheduled</h3>
-                <p class="meta">When a sabha is scheduled for today or later, it will appear right here with live attendance &amp; calendar reminders.</p>
-                <div class="empty-actions">
-                  <c:if test="${currentUser.admin}">
+                <p class="meta">Scheduled sabhas appear here automatically with attendance &amp; calendar reminders.</p>
+                <c:if test="${currentUser.admin}">
+                  <div class="empty-actions">
                     <button type="button" class="btn sm" data-act="addS" data-today="<c:out value='${todayIso}'/>">+ Schedule Sabha</button>
-                  </c:if>
-                  <a href="${pageContext.request.contextPath}/sabhas?page=past" class="btn ghost sm">Browse Past Sabhas</a>
-                  <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">👤 Open My Dashboard</a>
-                </div>
+                  </div>
+                </c:if>
               </div>
             </c:when>
             <c:otherwise>
@@ -323,24 +282,20 @@
                   </div>
 
                   <div class="row" style="margin-top:18px; gap:8px; flex-wrap:wrap; justify-content:flex-start;">
+                    <a class="btn" href="${pageContext.request.contextPath}/attendance?sabhaId=${currentSabha.id}">✅ Attendance</a>
+
                     <c:choose>
                       <c:when test="${curRemLink != null}">
-                        <a class="btn-approve" style="text-decoration:none; padding:10px 18px; font-size:14px;"
-                           href="<c:out value='${empty curRemLink ? currentSabha.googleCalendarUrl : curRemLink}'/>" target="_blank" rel="noopener">✓ Google Reminder Set</a>
+                        <a class="btn-approve" style="text-decoration:none; padding:10px 16px; font-size:13.5px;"
+                           href="<c:out value='${empty curRemLink ? currentSabha.googleCalendarUrl : curRemLink}'/>" target="_blank" rel="noopener">✓ In Google Calendar ↗</a>
+                      </c:when>
+                      <c:when test="${currentUser.calendarSyncEnabled}">
+                        <span class="chip ok" style="padding:8px 14px;">✓ Auto-Synced to Calendar</span>
                       </c:when>
                       <c:otherwise>
-                        <form method="post" action="${pageContext.request.contextPath}/calendar/remind" class="inline-form">
-                          <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-                          <input type="hidden" name="sabhaId" value="${currentSabha.id}">
-                          <input type="hidden" name="page" value="cur">
-                          <button type="submit" class="btn" title="Auto-add event with 1h popup &amp; 24h email reminders in Google Calendar">🔔 Remind in Google Calendar</button>
-                        </form>
+                        <a class="btn ghost" href="<c:out value='${currentSabha.googleCalendarUrl}'/>" target="_blank" rel="noopener">📅 Add to Calendar</a>
                       </c:otherwise>
                     </c:choose>
-
-                    <a class="btn ghost" href="<c:out value='${currentSabha.googleCalendarUrl}'/>" target="_blank" rel="noopener">📅 Quick Add</a>
-                    <a class="btn ghost" href="${pageContext.request.contextPath}/calendar/ics?sabhaId=${currentSabha.id}">⬇ .ics</a>
-                    <a class="btn ghost" href="${pageContext.request.contextPath}/attendance?sabhaId=${currentSabha.id}">✅ Attendance</a>
 
                     <c:if test="${currentUser.admin}">
                       <button type="button" class="btn ghost" data-act="editS"
@@ -422,6 +377,6 @@
   </c:if>
 
   <%@ include file="/WEB-INF/views/fragments/nav.jspf" %>
-  <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261220"></script>
+  <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261220b"></script>
 </body>
 </html>

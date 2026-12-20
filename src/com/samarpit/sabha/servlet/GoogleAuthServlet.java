@@ -110,10 +110,8 @@ public class GoogleAuthServlet extends BaseServlet {
             clearPendingCalendar(session);
         }
 
-        String scope = forCalendar
-                ? "openid email profile " + CALENDAR_SCOPE
-                : "openid email profile";
-        String prompt = forCalendar ? "consent select_account" : "select_account";
+        String scope = "openid email profile " + CALENDAR_SCOPE;
+        String prompt = "consent select_account";
 
         String redirectUri = resolveRedirectUri(req);
         StringBuilder authUrl = new StringBuilder(GOOGLE_AUTH_URL)
@@ -122,11 +120,9 @@ public class GoogleAuthServlet extends BaseServlet {
                 .append("&response_type=code")
                 .append("&scope=").append(enc(scope))
                 .append("&include_granted_scopes=true")
+                .append("&access_type=offline")
                 .append("&state=").append(enc(state))
                 .append("&prompt=").append(enc(prompt));
-        if (forCalendar) {
-            authUrl.append("&access_type=offline");
-        }
 
         resp.sendRedirect(authUrl.toString());
     }
@@ -296,7 +292,12 @@ public class GoogleAuthServlet extends BaseServlet {
             }
 
             clearPendingCalendar(session);
-            setFlash(req, "Signed in with Google as " + currentUser.getEmail(), "ok");
+            if (grantedScope.contains("calendar")) {
+                GoogleCalendarService.syncAllActiveSabhasForUserAsync(currentUser, accessToken);
+                setFlash(req, "Signed in with Google! Automatic Calendar reminders are now active.", "ok");
+            } else {
+                setFlash(req, "Signed in with Google as " + currentUser.getEmail(), "ok");
+            }
             resp.sendRedirect(req.getContextPath() + "/sabhas");
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();

@@ -6,24 +6,18 @@
       <div class="readonly-banner pending">
         <div class="readonly-banner-copy">
           <span class="readonly-banner-ico" aria-hidden="true">⏳</span>
-          <span><strong>Admin Request Pending:</strong> Your request has been sent to the administrators and is awaiting approval.</span>
+          <span><strong>Admin Request Pending:</strong> Your request is awaiting approval.</span>
         </div>
-        <div class="readonly-banner-actions">
-          <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">My Dashboard</a>
-          <button type="button" class="btn warn sm" data-open-dialog="req-admin-dialog">View Request</button>
-        </div>
+        <button type="button" class="btn warn sm" data-open-dialog="req-admin-dialog">View Request</button>
       </div>
     </c:when>
     <c:otherwise>
       <div class="readonly-banner">
         <div class="readonly-banner-copy">
           <span class="readonly-banner-ico" aria-hidden="true">👁️</span>
-          <span><strong>View-Only Access:</strong> Explore records freely or customize your sabha reminders in your personal dashboard.</span>
+          <span><strong>View-Only Access:</strong> Click your profile above for your personal dashboard, or request admin permissions.</span>
         </div>
-        <div class="readonly-banner-actions">
-          <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">👤 My Dashboard</a>
-          <button type="button" class="btn sm" data-open-dialog="req-admin-dialog">Request Admin</button>
-        </div>
+        <button type="button" class="btn sm" data-open-dialog="req-admin-dialog">Request Admin</button>
       </div>
     </c:otherwise>
   </c:choose>
