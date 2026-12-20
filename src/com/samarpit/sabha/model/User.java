@@ -2,9 +2,14 @@ package com.samarpit.sabha.model;
 
 import java.io.Serializable;
 import java.sql.Timestamp;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 public class User implements Serializable {
     private static final long serialVersionUID = 1L;
+    private static final DateTimeFormatter JOINED_FMT =
+            DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata"));
 
     private long id;
     private String email;
@@ -70,5 +75,13 @@ public class User implements Serializable {
     public String getInitial() {
         String base = (name != null && !name.isBlank()) ? name : email;
         return (base != null && !base.isBlank()) ? base.substring(0, 1).toUpperCase() : "U";
+    }
+
+    public boolean isGoogleLinked() {
+        return googleSub != null && !googleSub.isBlank();
+    }
+
+    public String getJoinedFormatted() {
+        return createdAt != null ? JOINED_FMT.format(createdAt.toInstant()) : "Recently";
     }
 }

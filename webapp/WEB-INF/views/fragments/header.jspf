@@ -37,7 +37,10 @@
       </nav>
 
       <div class="auth-header">
-        <div class="user-badge" title="<c:out value='${currentUser.email}'/>">
+        <a href="${pageContext.request.contextPath}/profile"
+           class="user-badge user-badge-link${activeTab == 'profile' ? ' active' : ''}"
+           title="Open My Dashboard (<c:out value='${currentUser.email}'/>)"
+           <c:if test="${activeTab == 'profile'}">aria-current="page"</c:if>>
           <c:choose>
             <c:when test="${not empty currentUser.avatarUrl}">
               <img src="<c:out value='${currentUser.avatarUrl}'/>" alt="<c:out value='${currentUser.name}'/>" class="user-avatar" referrerpolicy="no-referrer">
@@ -46,11 +49,12 @@
               <span class="user-avatar-initial"><c:out value="${currentUser.initial}"/></span>
             </c:otherwise>
           </c:choose>
-          <span><c:out value="${currentUser.name}"/></span>
+          <span class="user-badge-name"><c:out value="${currentUser.name}"/></span>
           <span class="badge-role ${currentUser.admin ? 'admin' : 'viewer'}">
             ${currentUser.admin ? 'Admin' : 'Viewer'}
           </span>
-        </div>
+          <span class="user-badge-caret" aria-hidden="true">›</span>
+        </a>
 
         <c:choose>
           <c:when test="${currentUser.admin}">
@@ -66,9 +70,6 @@
           <c:when test="${currentUser.pending}">
             <button type="button" class="btn warn sm" data-open-dialog="req-admin-dialog" title="Request pending approval">⏳ Pending</button>
           </c:when>
-          <c:otherwise>
-            <button type="button" class="btn ghost sm" data-open-dialog="req-admin-dialog" title="Request administrator permissions">Request Admin</button>
-          </c:otherwise>
         </c:choose>
 
         <form method="post" action="${pageContext.request.contextPath}/logout" class="inline-form">

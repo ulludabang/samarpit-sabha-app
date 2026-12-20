@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
   <link rel="icon" href="${pageContext.request.contextPath}/assets/img/icon-192.png">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css?v=20261220">
 </head>
 <body>
   <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
@@ -127,6 +127,6 @@
     </section>
   </main>
 
-  <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
+  <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261220"></script>
 </body>
 </html>

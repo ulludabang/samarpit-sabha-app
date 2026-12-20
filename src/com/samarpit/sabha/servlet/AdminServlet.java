@@ -15,7 +15,7 @@ import java.util.Set;
 @WebServlet("/admin")
 public class AdminServlet extends BaseServlet {
     private static final Set<String> ALLOWED_RETURN_PATHS =
-            Set.of("/sabhas", "/attendance", "/bhulku", "/logs", "/admin");
+            Set.of("/sabhas", "/attendance", "/bhulku", "/logs", "/admin", "/profile");
     private final UserDAO userDAO = new UserDAO();
     private final ActivityLogDAO logDAO = new ActivityLogDAO();
 

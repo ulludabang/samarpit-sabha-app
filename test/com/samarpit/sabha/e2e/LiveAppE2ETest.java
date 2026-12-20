@@ -108,7 +108,7 @@ public class LiveAppE2ETest {
     @Order(3)
     @DisplayName("Security: Unauthenticated requests to protected routes redirect to /login")
     void unauthenticatedRedirectsToLogin() throws Exception {
-        for (String route : new String[]{"/sabhas", "/bhulku", "/attendance", "/logs", "/admin"}) {
+        for (String route : new String[]{"/sabhas", "/bhulku", "/attendance", "/logs", "/admin", "/profile"}) {
             HttpResponse<String> resp = get(anonClient, route);
             assertEquals(302, resp.statusCode(), "Expected 302 redirect on " + route);
             String loc = resp.headers().firstValue("Location").orElse("");
@@ -260,7 +260,7 @@ public class LiveAppE2ETest {
     void zero404AcrossAllRoutes() throws Exception {
         for (String route : new String[]{
                 "/", "/sabhas", "/sabhas?page=cur", "/sabhas?page=up", "/sabhas?page=past",
-                "/attendance", "/bhulku", "/logs", "/admin", "/health",
+                "/attendance", "/bhulku", "/logs", "/admin", "/profile", "/health",
                 "/calendar/remind", "/calendar/sync-all", "/calendar/disconnect",
                 "/calendar/ics?sabhaId=999999"
         }) {
@@ -285,6 +285,42 @@ public class LiveAppE2ETest {
                 "Expected Google OAuth URL, got: " + loc);
         assertTrue(loc.contains("access_type=offline"), "Calendar OAuth must request offline refresh token");
         assertTrue(loc.contains("calendar.events"), "Calendar OAuth must request calendar.events scope");
+    }
+
+    @Test
+    @Order(8)
+    @DisplayName("Feature: Personal viewer dashboard (/profile) accessible via header profile pill")
+    void personalProfileDashboard() throws Exception {
+        HttpResponse<String> sabhasPage = get(adminClient, "/sabhas");
+        assertEquals(200, sabhasPage.statusCode());
+        assertTrue(sabhasPage.body().contains("/profile") && sabhasPage.body().contains("user-badge-link"),
+                "Header profile pill must link to /profile");
+        assertTrue(sabhasPage.body().contains("styles.css?v=20261220"),
+                "Stylesheet must include cache-busting query parameter");
+
+        HttpResponse<String> profile = get(adminClient, "/profile");
+        assertEquals(200, profile.statusCode());
+        assertTrue(profile.body().contains("My Upcoming Sabha Reminders"));
+        assertTrue(profile.body().contains("Account &amp; Role Access"));
+        assertTrue(profile.body().contains("Latest Sabha Updates"));
+        assertTrue(profile.body().contains("ulludabang@gmail.com"));
+        String csrf = extractCsrf(profile.body());
+
+        // Verify display name update round-trip & restore
+        String tempName = "Master Admin " + runTag;
+        HttpResponse<String> updated = postForm(adminClient, "/profile", Map.of(
+                "_csrf", csrf,
+                "action", "update-name",
+                "name", tempName
+        ));
+        assertEquals(200, updated.statusCode());
+        assertTrue(updated.body().contains(tempName));
+
+        postForm(adminClient, "/profile", Map.of(
+                "_csrf", extractCsrf(updated.body()),
+                "action", "update-name",
+                "name", "Master Admin"
+        ));
     }
 
     // --- Helpers ---

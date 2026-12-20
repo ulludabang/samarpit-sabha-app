@@ -258,6 +258,16 @@ public class UserDAO {
         }
     }
 
+    public void updateDisplayName(long userId, String newName) throws SQLException {
+        String sql = "UPDATE users SET name = ? WHERE id = ?";
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newName.trim());
+            ps.setLong(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
     public void submitAdminRequest(long userId, String note) throws SQLException {
         String sql = "UPDATE users SET status = 'pending', request_note = ? WHERE id = ? AND role <> 'admin'";
         try (Connection conn = DatabaseConfig.getConnection();

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
   <link rel="icon" href="${pageContext.request.contextPath}/assets/img/icon-192.png">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css?v=20261220">
 </head>
 <body>
   <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
@@ -55,21 +55,24 @@
       <!-- Google Calendar Auto-Sync Banner -->
       <c:if test="${googleOAuthEnabled}">
         <section class="cal-sync-banner${currentUser.calendarSyncEnabled ? ' synced' : ''}" aria-label="Google Calendar Auto-Sync">
-          <div class="cal-sync-copy">
-            <c:choose>
-              <c:when test="${currentUser.calendarSyncEnabled}">
-                <div class="cal-sync-head">
-                  <span class="chip ok">✓ Google Calendar Auto-Sync Active</span>
-                </div>
-                <p class="meta">All current &amp; newly scheduled sabhas automatically sync to your Google Calendar with 1-hour popup &amp; 24-hour email reminders.</p>
-              </c:when>
-              <c:otherwise>
-                <div class="cal-sync-head">
-                  <span class="cal-sync-title">🔔 Automatic Google Calendar Reminders</span>
-                </div>
-                <p class="meta">Connect Google Calendar once to automatically sync every current &amp; future sabha with 1-hour popup &amp; 24-hour email reminders.</p>
-              </c:otherwise>
-            </c:choose>
+          <div class="cal-sync-left">
+            <div class="cal-sync-icon" aria-hidden="true">${currentUser.calendarSyncEnabled ? '✅' : '🔔'}</div>
+            <div class="cal-sync-copy">
+              <c:choose>
+                <c:when test="${currentUser.calendarSyncEnabled}">
+                  <div class="cal-sync-head">
+                    <span class="chip ok">✓ Google Calendar Auto-Sync Active</span>
+                  </div>
+                  <p class="meta">All current &amp; newly scheduled sabhas automatically sync to your Google Calendar with 1-hour popup &amp; 24-hour email reminders.</p>
+                </c:when>
+                <c:otherwise>
+                  <div class="cal-sync-head">
+                    <span class="cal-sync-title">Automatic Google Calendar Reminders</span>
+                  </div>
+                  <p class="meta">Connect Google Calendar once to automatically sync every current &amp; future sabha with 1-hour popup &amp; 24-hour email reminders.</p>
+                </c:otherwise>
+              </c:choose>
+            </div>
           </div>
           <div class="cal-sync-actions">
             <c:choose>
@@ -116,8 +119,13 @@
           <c:choose>
             <c:when test="${empty pastSabhas}">
               <div class="card empty">
+                <div class="empty-icon" aria-hidden="true">🗂️</div>
                 <h3>No past sabhas yet</h3>
                 <p class="meta">Sabhas that have ended or are dated before today appear here.</p>
+                <div class="empty-actions">
+                  <a href="${pageContext.request.contextPath}/sabhas?page=cur" class="btn ghost sm">View Current</a>
+                  <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">Open My Dashboard</a>
+                </div>
               </div>
             </c:when>
             <c:otherwise>
@@ -180,8 +188,15 @@
           <c:choose>
             <c:when test="${empty upcomingSabhas}">
               <div class="card empty">
-                <h3>Nothing upcoming</h3>
-                <p class="meta">Add the next sabha with its date, topic, and vakta.</p>
+                <div class="empty-icon" aria-hidden="true">🗓️</div>
+                <h3>Nothing upcoming yet</h3>
+                <p class="meta">Future sabhas with their date, topic, and vakta will appear here.</p>
+                <div class="empty-actions">
+                  <c:if test="${currentUser.admin}">
+                    <button type="button" class="btn sm" data-act="addS" data-today="<c:out value='${todayIso}'/>">+ Schedule Sabha</button>
+                  </c:if>
+                  <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">Open My Dashboard</a>
+                </div>
               </div>
             </c:when>
             <c:otherwise>
@@ -258,11 +273,16 @@
           <c:choose>
             <c:when test="${empty currentSabha}">
               <div class="card empty">
+                <div class="empty-icon" aria-hidden="true">📅</div>
                 <h3>No current sabha scheduled</h3>
-                <p class="meta">Add a sabha dated today or later, or browse past sabhas.</p>
-                <c:if test="${currentUser.admin}">
-                  <button type="button" class="btn" style="margin-top:16px;" data-act="addS" data-today="<c:out value='${todayIso}'/>">+ Schedule Sabha</button>
-                </c:if>
+                <p class="meta">When a sabha is scheduled for today or later, it will appear right here with live attendance &amp; calendar reminders.</p>
+                <div class="empty-actions">
+                  <c:if test="${currentUser.admin}">
+                    <button type="button" class="btn sm" data-act="addS" data-today="<c:out value='${todayIso}'/>">+ Schedule Sabha</button>
+                  </c:if>
+                  <a href="${pageContext.request.contextPath}/sabhas?page=past" class="btn ghost sm">Browse Past Sabhas</a>
+                  <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">👤 Open My Dashboard</a>
+                </div>
               </div>
             </c:when>
             <c:otherwise>
@@ -402,6 +422,6 @@
   </c:if>
 
   <%@ include file="/WEB-INF/views/fragments/nav.jspf" %>
-  <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
+  <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261220"></script>
 </body>
 </html>

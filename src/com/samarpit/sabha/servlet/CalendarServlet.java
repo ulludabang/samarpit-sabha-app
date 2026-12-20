@@ -55,7 +55,10 @@ public class CalendarServlet extends BaseServlet {
         String servletPath = req.getServletPath();
         String page = req.getParameter("page");
         String safePage = ("past".equals(page) || "up".equals(page) || "cur".equals(page)) ? page : "cur";
-        String redirect = "/sabhas?page=" + safePage;
+        String returnTo = req.getParameter("returnTo");
+        boolean backToProfile = "/profile".equals(returnTo);
+        String redirect = backToProfile ? "/profile" : ("/sabhas?page=" + safePage);
+        String returnQuery = backToProfile ? "&returnTo=profile" : ("&page=" + safePage);
 
         if (!verifyCsrf(req, resp, redirect)) {
             return;
@@ -83,7 +86,7 @@ public class CalendarServlet extends BaseServlet {
             if ("/calendar/sync-all".equals(servletPath)) {
                 String token = resolveAccessToken(req, user);
                 if (token == null) {
-                    resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?syncAll=1&page=" + safePage);
+                    resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?syncAll=1" + returnQuery);
                     return;
                 }
                 int count = GoogleCalendarService.syncAllActiveSabhasForUser(user, token);
@@ -116,7 +119,7 @@ public class CalendarServlet extends BaseServlet {
 
             String token = resolveAccessToken(req, user);
             if (token == null) {
-                resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?sabhaId=" + sabhaId + "&page=" + safePage);
+                resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?sabhaId=" + sabhaId + returnQuery);
                 return;
             }
 
@@ -126,7 +129,7 @@ public class CalendarServlet extends BaseServlet {
 
             if (res.authExpired()) {
                 clearSessionToken(req);
-                resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?sabhaId=" + sabhaId + "&page=" + safePage);
+                resp.sendRedirect(req.getContextPath() + "/auth/google/calendar?sabhaId=" + sabhaId + returnQuery);
                 return;
             }
 

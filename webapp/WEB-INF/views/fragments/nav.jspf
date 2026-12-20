@@ -17,4 +17,8 @@
     <span style="font-size:17px;">📋</span>
     <span>Logs</span>
   </a>
+  <a href="${pageContext.request.contextPath}/profile" <c:if test="${activeTab == 'profile'}">aria-current="page"</c:if>>
+    <span style="font-size:17px;">👤</span>
+    <span>Me</span>
+  </a>
 </nav>

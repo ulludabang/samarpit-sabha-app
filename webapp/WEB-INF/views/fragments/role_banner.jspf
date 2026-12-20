@@ -1,23 +1,29 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<c:if test="${not empty currentUser and not currentUser.admin}">
+<c:if test="${not empty currentUser and not currentUser.admin and activeTab != 'profile'}">
   <c:choose>
     <c:when test="${currentUser.pending}">
       <div class="readonly-banner pending">
-        <div style="display:flex;align-items:center;gap:10px;flex:1;">
-          <span style="font-size:18px;">⏳</span>
+        <div class="readonly-banner-copy">
+          <span class="readonly-banner-ico" aria-hidden="true">⏳</span>
           <span><strong>Admin Request Pending:</strong> Your request has been sent to the administrators and is awaiting approval.</span>
         </div>
-        <button type="button" class="btn warn sm" data-open-dialog="req-admin-dialog" style="white-space:nowrap;">View Request</button>
+        <div class="readonly-banner-actions">
+          <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">My Dashboard</a>
+          <button type="button" class="btn warn sm" data-open-dialog="req-admin-dialog">View Request</button>
+        </div>
       </div>
     </c:when>
     <c:otherwise>
       <div class="readonly-banner">
-        <div style="display:flex;align-items:center;gap:10px;flex:1;">
-          <span style="font-size:18px;">👁️</span>
-          <span><strong>View-Only Access:</strong> Explore all records freely. Need to manage sabhas or mark attendance?</span>
+        <div class="readonly-banner-copy">
+          <span class="readonly-banner-ico" aria-hidden="true">👁️</span>
+          <span><strong>View-Only Access:</strong> Explore records freely or customize your sabha reminders in your personal dashboard.</span>
         </div>
-        <button type="button" class="btn sm" data-open-dialog="req-admin-dialog" style="white-space:nowrap;">Request Admin</button>
+        <div class="readonly-banner-actions">
+          <a href="${pageContext.request.contextPath}/profile" class="btn ghost sm">👤 My Dashboard</a>
+          <button type="button" class="btn sm" data-open-dialog="req-admin-dialog">Request Admin</button>
+        </div>
       </div>
     </c:otherwise>
   </c:choose>

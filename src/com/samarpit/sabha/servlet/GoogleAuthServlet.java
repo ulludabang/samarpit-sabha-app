@@ -46,6 +46,7 @@ public class GoogleAuthServlet extends BaseServlet {
     private static final String PENDING_CAL_SABHA_KEY = "pendingCalendarSabhaId";
     private static final String PENDING_CAL_SYNC_ALL_KEY = "pendingCalendarSyncAll";
     private static final String PENDING_CAL_PAGE_KEY = "pendingCalendarPage";
+    private static final String PENDING_CAL_RETURN_KEY = "pendingCalendarReturnTo";
 
     public static final String CALENDAR_TOKEN_KEY = "googleCalendarAccessToken";
     public static final String CALENDAR_TOKEN_EXP_KEY = "googleCalendarTokenExpiresAt";
@@ -102,6 +103,9 @@ public class GoogleAuthServlet extends BaseServlet {
             session.setAttribute(PENDING_CAL_SYNC_ALL_KEY, syncAll);
             session.setAttribute(PENDING_CAL_PAGE_KEY,
                     ("past".equals(page) || "up".equals(page) || "cur".equals(page)) ? page : "cur");
+            String returnTo = req.getParameter("returnTo");
+            session.setAttribute(PENDING_CAL_RETURN_KEY,
+                    ("profile".equals(returnTo) || "/profile".equals(returnTo)) ? "/profile" : null);
         } else {
             clearPendingCalendar(session);
         }
@@ -140,8 +144,10 @@ public class GoogleAuthServlet extends BaseServlet {
         Long pendingSabhaId = session != null ? (Long) session.getAttribute(PENDING_CAL_SABHA_KEY) : null;
         boolean pendingSyncAll = session != null && Boolean.TRUE.equals(session.getAttribute(PENDING_CAL_SYNC_ALL_KEY));
         String pendingPage = session != null && session.getAttribute(PENDING_CAL_PAGE_KEY) instanceof String p ? p : "cur";
+        String pendingReturn = session != null && session.getAttribute(PENDING_CAL_RETURN_KEY) instanceof String r ? r : null;
+        String calendarRedirect = "/profile".equals(pendingReturn) ? "/profile" : ("/sabhas?page=" + pendingPage);
 
-        String fallbackRedirect = isCalendarFlow ? ("/sabhas?page=" + pendingPage) : "/login";
+        String fallbackRedirect = isCalendarFlow ? calendarRedirect : "/login";
 
         String oauthError = req.getParameter("error");
         if (oauthError != null && !oauthError.isBlank()) {
@@ -285,7 +291,7 @@ public class GoogleAuthServlet extends BaseServlet {
                             ? "🔔 Google Calendar Auto-Sync active! Synced " + count + " upcoming sabha(s) with reminders."
                             : "🔔 Google Calendar Auto-Sync enabled! Future sabhas will automatically appear in your calendar.", "ok");
                 }
-                resp.sendRedirect(req.getContextPath() + "/sabhas?page=" + pendingPage);
+                resp.sendRedirect(req.getContextPath() + calendarRedirect);
                 return;
             }
 
@@ -309,6 +315,7 @@ public class GoogleAuthServlet extends BaseServlet {
             session.removeAttribute(PENDING_CAL_SABHA_KEY);
             session.removeAttribute(PENDING_CAL_SYNC_ALL_KEY);
             session.removeAttribute(PENDING_CAL_PAGE_KEY);
+            session.removeAttribute(PENDING_CAL_RETURN_KEY);
         }
     }
 
