@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class LiveAppE2ETest {
     private static final Pattern CSRF_PATTERN = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
-    private static final Pattern SABHA_ID_PATTERN = Pattern.compile("sabhaId=(\\d+)");
+    private static final Pattern EDIT_SABHA_PATTERN = Pattern.compile("data-act=\"editS\"\\s+data-id=\"(\\d+)\"[\\s\\S]*?data-topic=\"([^\"]+)\"");
     private static final Pattern EDIT_KID_ID_PATTERN = Pattern.compile("data-act=\"editC\"\\s+data-id=\"(\\d+)\"\\s+data-name=\"([^\"]+)\"");
 
     private static String baseUrl;
@@ -196,62 +196,73 @@ public class LiveAppE2ETest {
         String childId = findChildId(created.body(), "E2E_" + runTag);
         assertNotNull(childId, "Should find created Bhulku ID for cleanup");
 
-        // 3. Sabha CRUD + Attendance + Past-Sabha Lock Regression + ICS Download
-        String sabhaTopic = "E2E Sabha " + runTag;
-        Map<String, String> sabhaForm = new LinkedHashMap<>();
-        sabhaForm.put("_csrf", adminCsrf);
-        sabhaForm.put("action", "save");
-        sabhaForm.put("date", LocalDate.now().plusDays(1).toString());
-        sabhaForm.put("time", "17:30");
-        sabhaForm.put("topic", sabhaTopic);
-        sabhaForm.put("host", "Vakta " + runTag);
-        sabhaForm.put("recap", "E2E recap");
+        String sabhaId = null;
+        try {
+            // 3. Sabha CRUD + Attendance + Past-Sabha Lock Regression + ICS Download
+            String sabhaTopic = "E2E Sabha " + runTag;
+            Map<String, String> sabhaForm = new LinkedHashMap<>();
+            sabhaForm.put("_csrf", adminCsrf);
+            sabhaForm.put("action", "save");
+            sabhaForm.put("date", LocalDate.now().plusDays(14).toString());
+            sabhaForm.put("time", "17:30");
+            sabhaForm.put("topic", sabhaTopic);
+            sabhaForm.put("host", "Vakta " + runTag);
+            sabhaForm.put("recap", "E2E recap");
 
-        HttpResponse<String> sCreated = postForm(adminClient, "/sabhas", sabhaForm);
-        assertEquals(200, sCreated.statusCode());
-        assertTrue(sCreated.body().contains(sabhaTopic));
+            HttpResponse<String> sCreated = postForm(adminClient, "/sabhas", sabhaForm);
+            assertEquals(200, sCreated.statusCode());
 
-        String sabhaId = extractFirstSabhaId(sCreated.body());
-        assertNotNull(sabhaId, "Created sabha ID must be present");
+            String searchHtml = sCreated.body();
+            if (!searchHtml.contains(sabhaTopic)) {
+                HttpResponse<String> upPage = get(adminClient, "/sabhas?page=up");
+                assertEquals(200, upPage.statusCode());
+                searchHtml = upPage.body();
+            }
+            assertTrue(searchHtml.contains(sabhaTopic), "Created sabha must appear in Current or Upcoming tab");
 
-        // Download .ics invite with VALARM reminders
-        HttpResponse<String> ics = get(adminClient, "/calendar/ics?sabhaId=" + sabhaId);
-        assertEquals(200, ics.statusCode());
-        assertTrue(ics.body().contains("BEGIN:VEVENT") && ics.body().contains("TRIGGER:-P1D"));
+            sabhaId = findSabhaIdByTopic(searchHtml, sabhaTopic);
+            assertNotNull(sabhaId, "Created sabha ID must be present");
 
-        // Mark attendance Present
-        HttpResponse<String> att = postForm(adminClient, "/attendance", Map.of(
-                "_csrf", adminCsrf,
-                "action", "mark",
-                "sabhaId", sabhaId,
-                "childId", childId,
-                "status", "1"
-        ));
-        assertEquals(200, att.statusCode());
-        assertTrue(att.body().contains("on-p"));
+            // Download .ics invite with VALARM reminders
+            HttpResponse<String> ics = get(adminClient, "/calendar/ics?sabhaId=" + sabhaId);
+            assertEquals(200, ics.statusCode());
+            assertTrue(ics.body().contains("BEGIN:VEVENT") && ics.body().contains("TRIGGER:-P1D"));
 
-        // End Sabha -> moves to Past -> locks attendance modification
-        HttpResponse<String> ended = postForm(adminClient, "/sabhas", Map.of(
-                "_csrf", adminCsrf,
-                "action", "end",
-                "id", sabhaId
-        ));
-        assertEquals(200, ended.statusCode());
-        assertTrue(ended.body().contains("Ended"));
+            // Mark attendance Present
+            HttpResponse<String> att = postForm(adminClient, "/attendance", Map.of(
+                    "_csrf", adminCsrf,
+                    "action", "mark",
+                    "sabhaId", sabhaId,
+                    "childId", childId,
+                    "status", "1"
+            ));
+            assertEquals(200, att.statusCode());
+            assertTrue(att.body().contains("on-p"));
 
-        HttpResponse<String> lockedAttempt = postForm(adminClient, "/attendance", Map.of(
-                "_csrf", adminCsrf,
-                "action", "mark",
-                "sabhaId", sabhaId,
-                "childId", childId,
-                "status", "0"
-        ));
-        assertEquals(200, lockedAttempt.statusCode());
-        assertTrue(lockedAttempt.body().contains("Attendance Locked"), "Ended sabha attendance must stay locked");
+            // End Sabha -> moves to Past -> locks attendance modification
+            HttpResponse<String> ended = postForm(adminClient, "/sabhas", Map.of(
+                    "_csrf", adminCsrf,
+                    "action", "end",
+                    "id", sabhaId
+            ));
+            assertEquals(200, ended.statusCode());
+            assertTrue(ended.body().contains("Ended"));
 
-        // Cleanup Sabha & Bhulku
-        postForm(adminClient, "/sabhas", Map.of("_csrf", adminCsrf, "action", "delete", "id", sabhaId, "page", "past"));
-        postForm(adminClient, "/bhulku", Map.of("_csrf", adminCsrf, "action", "delete", "id", childId));
+            HttpResponse<String> lockedAttempt = postForm(adminClient, "/attendance", Map.of(
+                    "_csrf", adminCsrf,
+                    "action", "mark",
+                    "sabhaId", sabhaId,
+                    "childId", childId,
+                    "status", "0"
+            ));
+            assertEquals(200, lockedAttempt.statusCode());
+            assertTrue(lockedAttempt.body().contains("Attendance Locked"), "Ended sabha attendance must stay locked");
+        } finally {
+            if (sabhaId != null) {
+                postForm(adminClient, "/sabhas", Map.of("_csrf", adminCsrf, "action", "delete", "id", sabhaId, "page", "past"));
+            }
+            postForm(adminClient, "/bhulku", Map.of("_csrf", adminCsrf, "action", "delete", "id", childId));
+        }
     }
 
     @Test
@@ -365,9 +376,14 @@ public class LiveAppE2ETest {
         return m.group(1);
     }
 
-    private static String extractFirstSabhaId(String html) {
-        Matcher m = SABHA_ID_PATTERN.matcher(html);
-        return m.find() ? m.group(1) : null;
+    private static String findSabhaIdByTopic(String html, String topic) {
+        Matcher m = EDIT_SABHA_PATTERN.matcher(html);
+        while (m.find()) {
+            if (topic.equals(m.group(2))) {
+                return m.group(1);
+            }
+        }
+        return null;
     }
 
     private static String findChildId(String html, String namePrefix) {
