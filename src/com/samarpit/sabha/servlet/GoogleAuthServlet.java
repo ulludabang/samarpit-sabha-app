@@ -110,8 +110,10 @@ public class GoogleAuthServlet extends BaseServlet {
             clearPendingCalendar(session);
         }
 
-        String scope = "openid email profile " + CALENDAR_SCOPE;
-        String prompt = "consent select_account";
+        String scope = forCalendar
+                ? "openid email profile " + CALENDAR_SCOPE
+                : "openid email profile";
+        String prompt = forCalendar ? "consent select_account" : "select_account";
 
         String redirectUri = resolveRedirectUri(req);
         StringBuilder authUrl = new StringBuilder(GOOGLE_AUTH_URL)
@@ -120,9 +122,11 @@ public class GoogleAuthServlet extends BaseServlet {
                 .append("&response_type=code")
                 .append("&scope=").append(enc(scope))
                 .append("&include_granted_scopes=true")
-                .append("&access_type=offline")
                 .append("&state=").append(enc(state))
                 .append("&prompt=").append(enc(prompt));
+        if (forCalendar) {
+            authUrl.append("&access_type=offline");
+        }
 
         resp.sendRedirect(authUrl.toString());
     }
@@ -148,7 +152,10 @@ public class GoogleAuthServlet extends BaseServlet {
         String oauthError = req.getParameter("error");
         if (oauthError != null && !oauthError.isBlank()) {
             clearPendingCalendar(session);
-            setFlash(req, "Google authorization was cancelled or denied (" + oauthError + ").", "error");
+            String msg = "access_denied".equalsIgnoreCase(oauthError)
+                    ? "Google access was denied. Make sure the OAuth app is published (or your email is added under Test Users) in Google Cloud Console."
+                    : "Google authorization was cancelled or denied (" + oauthError + ").";
+            setFlash(req, msg, "error");
             resp.sendRedirect(req.getContextPath() + fallbackRedirect);
             return;
         }

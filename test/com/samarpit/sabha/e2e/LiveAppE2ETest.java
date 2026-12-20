@@ -297,12 +297,13 @@ public class LiveAppE2ETest {
         assertTrue(loc.contains("access_type=offline"), "Calendar OAuth must request offline refresh token");
         assertTrue(loc.contains("calendar.events"), "Calendar OAuth must request calendar.events scope");
 
-        // Regular Google Sign-In must also request offline calendar.events scope for automatic sync
+        // Regular Google Sign-In uses non-sensitive openid/email/profile so sign-in is never blocked
         HttpResponse<String> loginOauth = get(anonClient, "/auth/google");
         assertEquals(302, loginOauth.statusCode());
         String loginLoc = loginOauth.headers().firstValue("Location").orElse("");
-        assertTrue(loginLoc.contains("access_type=offline") && loginLoc.contains("calendar.events"),
-                "Google Sign-In must automatically include offline calendar.events scope");
+        assertTrue(loginLoc.startsWith("https://accounts.google.com/o/oauth2/v2/auth")
+                        && !loginLoc.contains("calendar.events"),
+                "Google Sign-In must stay on non-sensitive scopes while /auth/google/calendar requests calendar.events");
     }
 
     @Test
